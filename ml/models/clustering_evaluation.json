@@ -1,0 +1,68 @@
+{
+    "k_optimal": 6,
+    "silhouette_score": 0.3348,
+    "davies_bouldin": 0.956,
+    "inertia": 390.57,
+    "target_reached": true,
+    "improvement_vs_v1": {
+        "v1_silhouette": 0.1764,
+        "v2_silhouette": 0.3348,
+        "absolute_gain": 0.1584,
+        "relative_gain_pct": 89.8
+    },
+    "k_range": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+    ],
+    "inertias": [
+        951.35,
+        694.21,
+        562.16,
+        458.56,
+        390.57,
+        340.55,
+        309.86,
+        283.1,
+        260.21
+    ],
+    "silhouette_scores": [
+        0.3714,
+        0.3262,
+        0.3081,
+        0.3268,
+        0.3348,
+        0.3395,
+        0.3382,
+        0.3298,
+        0.3307
+    ],
+    "cluster_distribution": {
+        "0": 81,
+        "1": 53,
+        "2": 135,
+        "3": 64,
+        "4": 116,
+        "5": 101
+    },
+    "comparison_algorithms": {
+        "kmeans": {
+            "silhouette": 0.3347961757420979,
+            "davies_bouldin": 0.9560487459237424
+        },
+        "gmm": {
+            "silhouette": 0.11719174310869022,
+            "davies_bouldin": 1.9296259248305052
+        },
+        "hierarchical": {
+            "silhouette": 0.3073886760448598,
+            "davies_bouldin": 1.0796656467941956
+        }
+    }
+}

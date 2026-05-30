@@ -1,0 +1,18 @@
+Bienvenue sur BankReco, {{ username }} !
+
+Votre compte a été créé par un administrateur.
+
+Vos identifiants de connexion :
+----------------------------------
+Rôle     : {{ role }}
+Email    : {{ email }}
+Mot de passe temporaire : {{ temp_password }}
+----------------------------------
+
+Connectez-vous ici : {{ login_url }}
+
+IMPORTANT : Ce mot de passe est temporaire. Vous serez invité(e) à le changer
+dès votre première connexion.
+
+---
+BankReco — Recommandation bancaire personnalisée

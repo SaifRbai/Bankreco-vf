@@ -1,0 +1,7 @@
+{
+    "version": "1.0.0",
+    "trained_on": "2026-04-28",
+    "n_products": 20,
+    "n_segments": 6,
+    "top_n": 5
+}

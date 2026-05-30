@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Connexion — BankReco{% endblock %}
+
+{% block extra_css %}
+<style>
+    body { background: linear-gradient(135deg, #1a2035 0%, #0d1b2a 100%); min-height: 100vh; }
+    .login-card { border-radius: 16px; box-shadow: 0 8px 40px rgba(0,0,0,0.35); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: calc(100vh - 56px);">
+    <div class="col-md-5 col-lg-4 col-xl-3">
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center bg-primary rounded-circle mb-3"
+                 style="width:64px;height:64px;">
+                <i class="bi bi-bank text-white fs-2"></i>
+            </div>
+            <h2 class="fw-bold text-white">BankReco</h2>
+            <p class="text-white-50 small">Recommandation bancaire personnalisée</p>
+        </div>
+
+        <div class="card p-4 login-card">
+            <h5 class="card-title mb-4 fw-semibold">
+                <i class="bi bi-box-arrow-in-right text-primary me-2"></i>Connexion
+            </h5>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Adresse email</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                    <div class="text-danger small mt-1">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ form.username.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Mot de passe</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                    <div class="text-danger small mt-1">
+                        <i class="bi bi-exclamation-circle me-1"></i>{{ form.password.errors.0 }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger py-2 small">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ form.non_field_errors.0 }}
+                </div>
+                {% endif %}
+                <button type="submit" class="btn btn-primary w-100 mt-2 py-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Se connecter
+                </button>
+            </form>
+        </div>
+
+        <p class="text-center text-white-50 small mt-3">
+            <i class="bi bi-info-circle me-1"></i>
+            Vous avez reçu un email avec vos identifiants ? Connectez-vous et changez votre mot de passe.
+        </p>
+    </div>
+</div>
+{% endblock %}

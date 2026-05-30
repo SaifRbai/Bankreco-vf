@@ -1,0 +1,15 @@
+Django==4.2.16
+djangorestframework==3.14.0
+djangorestframework-simplejwt==5.3.1
+# Pilote PostgreSQL : utiliser psycopg3 pour Python 3.13+ (psycopg2-binary
+# n'a pas de wheels pour Python 3.14). Decommenter la ligne adaptee :
+# psycopg2-binary>=2.9.10        # Python <= 3.12
+psycopg[binary]>=3.1; python_version >= "3.13"
+python-decouple==3.8
+Pillow>=11.0.0
+scikit-learn>=1.4.0
+pandas>=2.2.0
+numpy>=1.26.4
+joblib>=1.3.2
+django-cors-headers==4.3.1
+drf-spectacular>=0.29.0

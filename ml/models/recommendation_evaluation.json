@@ -1,0 +1,11 @@
+{
+    "n_clients_evaluated": 550,
+    "coverage_pct": 95.0,
+    "avg_top1_score": 0.8861,
+    "avg_diversity_top5": 1.64,
+    "precision_at_5": 0.4771,
+    "baseline_precision_at_5": 0.25,
+    "improvement_pct": 90.84,
+    "avg_response_time_ms": 9.74,
+    "global_ok": false
+}

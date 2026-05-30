@@ -1,0 +1,26 @@
+{
+    "0": {
+        "label": "Famille Prudente",
+        "description": "Profil familial classe moyenne, axe securite, epargne logement et protection des proches."
+    },
+    "1": {
+        "label": "Etudiant/Debutant",
+        "description": "Jeune en debut de parcours financier, revenus limites, cherche a constituer une epargne de base."
+    },
+    "2": {
+        "label": "Jeune Actif Ambitieux",
+        "description": "Jeune salarie sans enfants ou peu d'enfants, cherche investissement et premier achat immobilier."
+    },
+    "3": {
+        "label": "Senior Retraite",
+        "description": "Client en fin de carriere ou retraite, cherche securite du capital et revenus complementaires."
+    },
+    "4": {
+        "label": "Investisseur Aise",
+        "description": "Revenus eleves, forte capacite d'epargne, ouvert aux produits dynamiques (PEA, OPCVM)."
+    },
+    "5": {
+        "label": "Cadre Etabli",
+        "description": "Quadragenaire en milieu de carriere, revenus stables, patrimoine en construction."
+    }
+}

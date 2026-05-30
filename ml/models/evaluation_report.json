@@ -1,0 +1,42 @@
+{
+    "k": 6,
+    "n_samples": 550,
+    "silhouette_score": 0.1764,
+    "silhouette_status": "INSUFFISANT ✗",
+    "target_040_reached": false,
+    "davies_bouldin": 1.8021,
+    "inertia": 7107.26,
+    "global_ok": false,
+    "per_cluster": {
+        "0": {
+            "silhouette": 0.1115,
+            "n_samples": 89,
+            "pct": 16.2
+        },
+        "1": {
+            "silhouette": 0.294,
+            "n_samples": 53,
+            "pct": 9.6
+        },
+        "2": {
+            "silhouette": 0.1469,
+            "n_samples": 152,
+            "pct": 27.6
+        },
+        "3": {
+            "silhouette": 0.2029,
+            "n_samples": 202,
+            "pct": 36.7
+        },
+        "4": {
+            "silhouette": 0.116,
+            "n_samples": 31,
+            "pct": 5.6
+        },
+        "5": {
+            "silhouette": 0.1997,
+            "n_samples": 23,
+            "pct": 4.2
+        }
+    }
+}

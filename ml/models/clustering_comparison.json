@@ -1,0 +1,14 @@
+{
+  "kmeans": {
+    "silhouette": 0.3347961757420979,
+    "davies_bouldin": 0.9560487459237424
+  },
+  "gmm": {
+    "silhouette": 0.11719174310869022,
+    "davies_bouldin": 1.9296259248305052
+  },
+  "hierarchical": {
+    "silhouette": 0.3073886760448598,
+    "davies_bouldin": 1.0796656467941956
+  }
+}

@@ -1,0 +1,6 @@
+/*
+ * Legacy entry — superseded by src/styles/globals.css.
+ * Kept empty so any historical import (e.g. `import './index.css'`) resolves
+ * without re-injecting fixed widths or font sizes that would conflict with
+ * the design system.
+ */
