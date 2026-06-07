@@ -73,7 +73,8 @@ class ChangePasswordAPIView(APIView):
         user = request.user
         user.set_password(new_password)
         user.must_change_password = False
-        user.save(update_fields=['password', 'must_change_password'])
+        user.temp_password_expires_at = None
+        user.save(update_fields=['password', 'must_change_password', 'temp_password_expires_at'])
 
         # Générer de nouveaux tokens avec must_change_password=False
         refresh = RefreshToken.for_user(user)

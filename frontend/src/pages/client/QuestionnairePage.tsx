@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion } from 'framer-motion'
 import { Shield, TrendingUp, Zap, CheckCircle, LayoutDashboard } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import ScoreBar from '../../components/ScoreBar'
 import StepWizard, { type WizardStep } from '../../components/StepWizard'
@@ -34,37 +35,6 @@ const STEP_FIELDS: (keyof FormData)[][] = [
   ['projets', 'priorites'],
 ]
 
-const STEP_TITLES = [
-  'Informations personnelles',
-  'Situation financière',
-  'Profil risque & produits',
-  'Projets & priorités',
-]
-
-const PRODUITS_OPTIONS = [
-  { value: 'livret_a', label: 'Livret A' },
-  { value: 'pel', label: 'PEL' },
-  { value: 'assurance_vie', label: 'Assurance Vie' },
-  { value: 'actions', label: 'Actions' },
-  { value: 'obligations', label: 'Obligations' },
-  { value: 'immobilier', label: 'Immobilier' },
-]
-
-const PROJETS_OPTIONS = [
-  { value: 'achat_immobilier', label: 'Achat immobilier' },
-  { value: 'retraite', label: 'Retraite' },
-  { value: 'voyage', label: 'Voyage' },
-  { value: 'etudes', label: 'Études' },
-  { value: 'investissement', label: 'Investissement' },
-]
-
-const PRIORITES_OPTIONS = [
-  { value: 'securite', label: 'Sécurité' },
-  { value: 'rendement', label: 'Rendement' },
-  { value: 'liquidite', label: 'Liquidité' },
-  { value: 'diversification', label: 'Diversification' },
-]
-
 interface RecoResult {
   id: number
   product: { nom: string; type: string }
@@ -80,6 +50,7 @@ interface SubmitResult {
 export default function QuestionnairePage() {
   const navigate = useNavigate()
   const { push } = useToastStore()
+  const { t } = useTranslation()
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
 
@@ -108,11 +79,42 @@ export default function QuestionnairePage() {
       const res = await profileApi.submitQuestionnaire(data as Record<string, unknown>)
       setResult(res.data)
     } catch {
-      push('Erreur lors de la soumission du questionnaire', 'error')
+      push(t('questionnaire.error_submit'), 'error')
     } finally {
       setSubmitting(false)
     }
   }
+
+  const PRODUITS_OPTIONS = [
+    { value: 'livret_a', label: t('questionnaire.product_livret') },
+    { value: 'pel', label: t('questionnaire.product_pel') },
+    { value: 'assurance_vie', label: t('questionnaire.product_assurance') },
+    { value: 'actions', label: t('questionnaire.product_actions') },
+    { value: 'obligations', label: t('questionnaire.product_obligations') },
+    { value: 'immobilier', label: t('questionnaire.product_immobilier') },
+  ]
+
+  const PROJETS_OPTIONS = [
+    { value: 'achat_immobilier', label: t('questionnaire.project_real_estate') },
+    { value: 'retraite', label: t('questionnaire.project_retirement') },
+    { value: 'voyage', label: t('questionnaire.project_travel') },
+    { value: 'etudes', label: t('questionnaire.project_studies') },
+    { value: 'investissement', label: t('questionnaire.project_investment') },
+  ]
+
+  const PRIORITES_OPTIONS = [
+    { value: 'securite', label: t('questionnaire.priority_security') },
+    { value: 'rendement', label: t('questionnaire.priority_return') },
+    { value: 'liquidite', label: t('questionnaire.priority_liquidity') },
+    { value: 'diversification', label: t('questionnaire.priority_diversification') },
+  ]
+
+  const STEP_TITLES = [
+    t('questionnaire.step_personal'),
+    t('questionnaire.step_financial'),
+    t('questionnaire.step_risk'),
+    t('questionnaire.step_projects'),
+  ]
 
   if (result) {
     return (
@@ -126,10 +128,10 @@ export default function QuestionnairePage() {
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
               <CheckCircle size={36} className="text-green-600" />
             </div>
-            <h2 className="text-2xl font-bold text-deep-blue">Profil analysé !</h2>
+            <h2 className="text-2xl font-bold text-deep-blue">{t('questionnaire.success_title')}</h2>
             {result.segment_label && (
               <div>
-                <p className="text-sm text-gray-500 mb-2">Votre segment</p>
+                <p className="text-sm text-gray-500 mb-2">{t('questionnaire.your_segment')}</p>
                 <span className="inline-flex items-center px-5 py-2 rounded-xl text-lg font-bold bg-gradient-to-r from-deep-blue to-primary text-white">
                   {result.segment_label}
                 </span>
@@ -137,7 +139,7 @@ export default function QuestionnairePage() {
             )}
             {result.recommendations?.length > 0 && (
               <div className="text-left space-y-3">
-                <p className="text-sm font-semibold text-gray-600">Vos recommandations personnalisées :</p>
+                <p className="text-sm font-semibold text-gray-600">{t('questionnaire.your_recos')}</p>
                 {result.recommendations.slice(0, 5).map((r) => (
                   <div key={r.id} className="bg-surface rounded-xl p-4 space-y-2">
                     <div className="flex items-center justify-between">
@@ -154,7 +156,7 @@ export default function QuestionnairePage() {
               onClick={() => navigate('/client/dashboard')}
               className="btn-primary w-full py-3 flex items-center justify-center gap-2"
             >
-              <LayoutDashboard size={18} /> Accéder à mon tableau de bord
+              <LayoutDashboard size={18} /> {t('questionnaire.btn_go_dashboard')}
             </button>
           </motion.div>
         </div>
@@ -168,35 +170,35 @@ export default function QuestionnairePage() {
       content: (
         <div className="space-y-4">
           <div>
-            <label className="form-label">Date de naissance</label>
+            <label className="form-label">{t('questionnaire.field_dob')}</label>
             <input type="date" {...register('date_naissance')} className="form-input" />
             {errors.date_naissance && <p className="form-error">{errors.date_naissance.message}</p>}
           </div>
           <div>
-            <label className="form-label">Situation familiale</label>
+            <label className="form-label">{t('questionnaire.field_family')}</label>
             <select {...register('situation_familiale')} className="form-input">
-              <option value="">Sélectionner...</option>
-              <option value="single">Célibataire</option>
-              <option value="married">Marié(e)</option>
-              <option value="divorced">Divorcé(e)</option>
-              <option value="widowed">Veuf/Veuve</option>
+              <option value="">{t('common.select_placeholder')}</option>
+              <option value="single">{t('family_status.single')}</option>
+              <option value="married">{t('family_status.married')}</option>
+              <option value="divorced">{t('family_status.divorced')}</option>
+              <option value="widowed">{t('family_status.widowed')}</option>
             </select>
-            {errors.situation_familiale && <p className="form-error">Requis</p>}
+            {errors.situation_familiale && <p className="form-error">{t('common.required')}</p>}
           </div>
           <div>
-            <label className="form-label">Situation professionnelle</label>
+            <label className="form-label">{t('questionnaire.field_job')}</label>
             <select {...register('situation_pro')} className="form-input">
-              <option value="">Sélectionner...</option>
-              <option value="employed">Salarié</option>
-              <option value="self_employed">Indépendant</option>
-              <option value="unemployed">Sans emploi</option>
-              <option value="retired">Retraité</option>
-              <option value="student">Étudiant</option>
+              <option value="">{t('common.select_placeholder')}</option>
+              <option value="employed">{t('job_status.employed')}</option>
+              <option value="self_employed">{t('job_status.self_employed')}</option>
+              <option value="unemployed">{t('job_status.unemployed')}</option>
+              <option value="retired">{t('job_status.retired')}</option>
+              <option value="student">{t('job_status.student')}</option>
             </select>
-            {errors.situation_pro && <p className="form-error">Requis</p>}
+            {errors.situation_pro && <p className="form-error">{t('common.required')}</p>}
           </div>
           <div>
-            <label className="form-label">Nombre d'enfants</label>
+            <label className="form-label">{t('questionnaire.field_children')}</label>
             <input type="number" min={0} max={15} {...register('nb_enfants')} className="form-input" placeholder="0" />
             {errors.nb_enfants && <p className="form-error">{errors.nb_enfants.message}</p>}
           </div>
@@ -208,17 +210,17 @@ export default function QuestionnairePage() {
       content: (
         <div className="space-y-4">
           <div>
-            <label className="form-label">Revenus nets mensuels (DT)</label>
-            <input type="number" min={0} {...register('revenus_net')} className="form-input" placeholder="ex: 85000" />
+            <label className="form-label">{t('questionnaire.field_income')}</label>
+            <input type="number" min={0} {...register('revenus_net')} className="form-input" placeholder={t('questionnaire.field_income_ph')} />
             {errors.revenus_net && <p className="form-error">{errors.revenus_net.message}</p>}
           </div>
           <div>
-            <label className="form-label">Capacité d'épargne mensuelle (DT)</label>
-            <input type="number" min={0} {...register('capacite_epargne')} className="form-input" placeholder="ex: 15000" />
+            <label className="form-label">{t('questionnaire.field_savings')}</label>
+            <input type="number" min={0} {...register('capacite_epargne')} className="form-input" placeholder={t('questionnaire.field_savings_ph')} />
             {errors.capacite_epargne && <p className="form-error">{errors.capacite_epargne.message}</p>}
           </div>
           <div>
-            <label className="form-label">Charges mensuelles (DT)</label>
+            <label className="form-label">{t('questionnaire.field_charges')}</label>
             <input type="number" min={0} {...register('charges_mensuelles')} className="form-input" placeholder="ex: 30000" />
             {errors.charges_mensuelles && <p className="form-error">{errors.charges_mensuelles.message}</p>}
           </div>
@@ -230,12 +232,12 @@ export default function QuestionnairePage() {
       content: (
         <div className="space-y-6">
           <div>
-            <label className="form-label mb-3 block">Tolérance au risque</label>
+            <label className="form-label mb-3 block">{t('questionnaire.field_risk')}</label>
             <div className="grid grid-cols-3 gap-3">
               {[
-                { value: 'low', icon: Shield, label: 'Faible', desc: 'Je préfère la sécurité', color: 'border-green-400 bg-green-50 text-green-700' },
-                { value: 'medium', icon: TrendingUp, label: 'Moyen', desc: 'Équilibre rendement/sécurité', color: 'border-amber-400 bg-amber-50 text-amber-700' },
-                { value: 'high', icon: Zap, label: 'Élevé', desc: 'Je cherche la performance', color: 'border-primary bg-red-50 text-primary' },
+                { value: 'low', icon: Shield, label: t('questionnaire.risk_low'), desc: t('questionnaire.risk_low_desc'), color: 'border-green-400 bg-green-50 text-green-700' },
+                { value: 'medium', icon: TrendingUp, label: t('questionnaire.risk_medium'), desc: t('questionnaire.risk_medium_desc'), color: 'border-amber-400 bg-amber-50 text-amber-700' },
+                { value: 'high', icon: Zap, label: t('questionnaire.risk_high'), desc: t('questionnaire.risk_high_desc'), color: 'border-primary bg-red-50 text-primary' },
               ].map(({ value, icon: Icon, label, desc, color }) => (
                 <button
                   key={value}
@@ -249,10 +251,10 @@ export default function QuestionnairePage() {
                 </button>
               ))}
             </div>
-            {errors.tolerance_risque && <p className="form-error mt-1">Sélectionnez une option</p>}
+            {errors.tolerance_risque && <p className="form-error mt-1">{t('questionnaire.select_option')}</p>}
           </div>
           <div>
-            <label className="form-label mb-2 block">Produits déjà détenus</label>
+            <label className="form-label mb-2 block">{t('questionnaire.products_held')}</label>
             <div className="flex flex-wrap gap-2">
               {PRODUITS_OPTIONS.map(({ value, label }) => {
                 const checked = (watch('produits_detenus') ?? []).includes(value)
@@ -277,7 +279,7 @@ export default function QuestionnairePage() {
       content: (
         <div className="space-y-5">
           <div>
-            <label className="form-label mb-2 block">Vos projets</label>
+            <label className="form-label mb-2 block">{t('questionnaire.your_projects')}</label>
             <div className="flex flex-wrap gap-2">
               {PROJETS_OPTIONS.map(({ value, label }) => {
                 const checked = projetsValue.includes(value)
@@ -295,7 +297,7 @@ export default function QuestionnairePage() {
             </div>
           </div>
           <div>
-            <label className="form-label mb-2 block">Vos priorités</label>
+            <label className="form-label mb-2 block">{t('questionnaire.your_priorities')}</label>
             <div className="flex flex-wrap gap-2">
               {PRIORITES_OPTIONS.map(({ value, label }) => {
                 const checked = prioritesValue.includes(value)
@@ -325,8 +327,8 @@ export default function QuestionnairePage() {
           onValidateStep={(i) => trigger(STEP_FIELDS[i])}
           onComplete={handleSubmit(onSubmit)}
           submitting={submitting}
-          completeLabel="Soumettre"
-          submittingLabel="Analyse en cours..."
+          completeLabel={t('questionnaire.btn_submit')}
+          submittingLabel={t('questionnaire.btn_analyzing')}
         />
       </div>
     </SidebarLayout>

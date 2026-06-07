@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowLeft, Percent, FileText, Users, CheckCircle, XCircle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import ProductTypeIcon from '../../components/ProductTypeIcon'
@@ -38,6 +39,7 @@ export default function ProductDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { push } = useToastStore()
+  const { t } = useTranslation()
 
   const [product, setProduct] = useState<BankProduct | null>(null)
   const [reco, setReco] = useState<RecommendationData | null>(null)
@@ -59,7 +61,7 @@ export default function ProductDetailPage() {
       const matched = allRecos.find((r) => r.product.id === Number(id)) ?? null
       setReco(matched)
     } catch {
-      setError('Impossible de charger ce produit.')
+      setError(t('product_detail.error_load'))
     } finally {
       setLoading(false)
     }
@@ -72,9 +74,9 @@ export default function ProductDetailPage() {
     try {
       await recommendationsApi.feedback(reco.id, action)
       setReco((prev) => prev ? { ...prev, statut: action === 'accept' ? 'accepted' : 'rejected' } : prev)
-      push(action === 'accept' ? 'Recommandation acceptée' : 'Recommandation refusée', action === 'accept' ? 'success' : 'info')
+      push(action === 'accept' ? t('client_dashboard.toast_accepted') : t('client_dashboard.toast_rejected'), action === 'accept' ? 'success' : 'info')
     } catch {
-      push('Erreur lors de la mise à jour', 'error')
+      push(t('client_dashboard.toast_error'), 'error')
     }
   }
 
@@ -83,8 +85,8 @@ export default function ProductDetailPage() {
       <PageTransition>
         <ConfirmDialog
           open={confirmReject}
-          title="Refuser cette recommandation ?"
-          message="Cette action indique que ce produit ne vous intéresse pas."
+          title={t('product_detail.confirm_reject_title')}
+          message={t('product_detail.confirm_reject_msg')}
           onConfirm={() => { handleFeedback('reject'); setConfirmReject(false) }}
           onCancel={() => setConfirmReject(false)}
         />
@@ -94,7 +96,7 @@ export default function ProductDetailPage() {
             onClick={() => navigate(-1)}
             className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-deep-blue mb-5 transition-colors"
           >
-            <ArrowLeft size={16} /> Retour
+            <ArrowLeft size={16} /> {t('product_detail.btn_back')}
           </button>
 
           {loading ? (
@@ -112,7 +114,7 @@ export default function ProductDetailPage() {
           ) : error ? (
             <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
               <p className="text-primary font-medium mb-3">{error}</p>
-              <button onClick={fetchData} className="btn-primary px-4 py-2 text-sm">Réessayer</button>
+              <button onClick={fetchData} className="btn-primary px-4 py-2 text-sm">{t('product_detail.btn_retry')}</button>
             </div>
           ) : product ? (
             <motion.div
@@ -129,7 +131,7 @@ export default function ProductDetailPage() {
                       <h1 className="text-xl font-bold text-deep-blue">{product.nom}</h1>
                       {!product.is_active && (
                         <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
-                          Désactivé
+                          {t('product_detail.status_inactive')}
                         </span>
                       )}
                     </div>
@@ -142,7 +144,7 @@ export default function ProductDetailPage() {
                       <div className="flex items-center gap-2 mt-3">
                         <Percent size={18} className="text-gold" />
                         <span className="text-2xl font-bold text-gold">{product.taux_interet}%</span>
-                        <span className="text-sm text-gray-500">Taux d'intérêt</span>
+                        <span className="text-sm text-gray-500">{t('product_detail.interest_rate')}</span>
                       </div>
                     )}
                   </div>
@@ -153,7 +155,7 @@ export default function ProductDetailPage() {
               <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
                 <div className="flex items-center gap-2 mb-3">
                   <FileText size={16} className="text-deep-blue" />
-                  <h2 className="text-base font-bold text-deep-blue">Description</h2>
+                  <h2 className="text-base font-bold text-deep-blue">{t('product_detail.description')}</h2>
                 </div>
                 <p className="text-sm text-gray-600 leading-relaxed">{product.description}</p>
               </div>
@@ -163,7 +165,7 @@ export default function ProductDetailPage() {
                 <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
                   <div className="flex items-center gap-2 mb-3">
                     <FileText size={16} className="text-deep-blue" />
-                    <h2 className="text-base font-bold text-deep-blue">Conditions</h2>
+                    <h2 className="text-base font-bold text-deep-blue">{t('product_detail.conditions')}</h2>
                   </div>
                   <p className="text-sm text-gray-600 leading-relaxed">{product.conditions}</p>
                 </div>
@@ -174,7 +176,7 @@ export default function ProductDetailPage() {
                 <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
                   <div className="flex items-center gap-2 mb-3">
                     <Users size={16} className="text-deep-blue" />
-                    <h2 className="text-base font-bold text-deep-blue">Profil ciblé</h2>
+                    <h2 className="text-base font-bold text-deep-blue">{t('product_detail.target_profile')}</h2>
                   </div>
                   <p className="text-sm text-gray-600">{product.cible_profil}</p>
                 </div>
@@ -183,11 +185,11 @@ export default function ProductDetailPage() {
               {/* Recommandation */}
               {reco && (
                 <div className="bg-gradient-to-br from-deep-blue/5 to-primary/5 rounded-2xl border border-deep-blue/20 p-6">
-                  <h2 className="text-base font-bold text-deep-blue mb-4">Votre recommandation</h2>
+                  <h2 className="text-base font-bold text-deep-blue mb-4">{t('product_detail.your_reco')}</h2>
                   <div className="space-y-3">
                     <div>
                       <div className="flex items-center justify-between text-sm mb-1.5">
-                        <span className="text-gray-600">Score de pertinence</span>
+                        <span className="text-gray-600">{t('product_detail.relevance_score')}</span>
                         <span className="font-bold text-gold">{Math.round(reco.score_relevance * 100)}%</span>
                       </div>
                       <ScoreBar score={reco.score_relevance} showLabel={false} />
@@ -208,13 +210,13 @@ export default function ProductDetailPage() {
                           onClick={() => handleFeedback('accept')}
                           className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
                         >
-                          <CheckCircle size={16} /> Accepter
+                          <CheckCircle size={16} /> {t('product_detail.btn_accept')}
                         </button>
                         <button
                           onClick={() => setConfirmReject(true)}
                           className="flex-1 flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
                         >
-                          <XCircle size={16} /> Refuser
+                          <XCircle size={16} /> {t('product_detail.btn_reject')}
                         </button>
                       </div>
                     )}

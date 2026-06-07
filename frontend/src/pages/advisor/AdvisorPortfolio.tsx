@@ -9,6 +9,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
 } from 'recharts'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import StatusBadge from '../../components/StatusBadge'
@@ -17,7 +18,6 @@ import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
 import {
   translateSituationPro,
-  translateSituationFamiliale,
   formatDT,
   getInitials,
 } from '../../utils/format'
@@ -38,8 +38,9 @@ interface ClientSummary {
 }
 
 function AcceptanceBadge({ rate }: { rate?: number | null }) {
+  const { t } = useTranslation()
   if (rate === null || rate === undefined) {
-    return <span className="text-xs text-gray-400 italic">Aucun feedback</span>
+    return <span className="text-xs text-gray-400 italic">{t('advisor_portfolio.no_feedback')}</span>
   }
   let tone = 'bg-amber-100 text-amber-700'
   if (rate >= 70) tone = 'bg-emerald-100 text-emerald-700'
@@ -66,19 +67,18 @@ interface PortfolioStats {
   }
 }
 
-const RISK_LABELS: Record<string, string> = { low: 'Faible', medium: 'Modérée', high: 'Élevée' }
 const STATUS_COLORS: Record<string, string> = {
   accepted: '#10b981',
   rejected: '#C8102E',
   pending: '#D4AF37',
 }
-const SEGMENT_COLOR = '#1E3A5F'
+const SEGMENT_COLOR = '#B45309'
 
 function StatsTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-white border border-modern-gray rounded-xl shadow-lg px-3 py-2 text-xs">
-      {label && <p className="font-semibold text-deep-blue mb-1">{label}</p>}
+      {label && <p className="font-semibold text-amber-800 mb-1">{label}</p>}
       {payload.map((p: any) => (
         <p key={p.name} style={{ color: p.color ?? p.fill }}>
           {p.name}: <span className="font-bold">{p.value}</span>
@@ -92,8 +92,8 @@ function ChartCard({ title, icon: Icon, children }: { title: string; icon: typeo
   return (
     <div className="bg-white rounded-2xl shadow border border-modern-gray p-5">
       <div className="flex items-center gap-2 mb-3">
-        <Icon size={14} className="text-deep-blue" />
-        <h3 className="text-sm font-bold text-deep-blue">{title}</h3>
+        <Icon size={14} className="text-amber-800" />
+        <h3 className="text-sm font-bold text-amber-800">{title}</h3>
       </div>
       {children}
     </div>
@@ -148,6 +148,7 @@ function SkeletonCard() {
 export default function AdvisorPortfolio() {
   const navigate = useNavigate()
   const { push } = useToastStore()
+  const { t } = useTranslation()
 
   const [clients, setClients] = useState<ClientSummary[]>([])
   const [stats, setStats] = useState<PortfolioStats | null>(null)
@@ -164,8 +165,8 @@ export default function AdvisorPortfolio() {
       const data: ClientSummary[] = res.data.results ?? res.data
       setClients(data)
     } catch {
-      setError('Impossible de charger le portefeuille.')
-      push('Erreur de chargement', 'error')
+      setError(t('advisor_portfolio.error_load'))
+      push(t('common.error_generic'), 'error')
     } finally {
       setLoading(false)
     }
@@ -188,21 +189,21 @@ export default function AdvisorPortfolio() {
     fetchStats()
   }, [])
 
+  const recoStatusData = useMemo(() => {
+    if (!stats) return []
+    const r = stats.recommendations
+    return [
+      { name: t('advisor_portfolio.status_accepted'), value: r.accepted, color: STATUS_COLORS.accepted },
+      { name: t('advisor_portfolio.status_rejected'), value: r.rejected, color: STATUS_COLORS.rejected },
+      { name: t('advisor_portfolio.status_pending'), value: r.pending, color: STATUS_COLORS.pending },
+    ].filter((d) => d.value > 0)
+  }, [stats, t])
+
   const segmentsData = useMemo(() => {
     if (!stats) return []
     return Object.entries(stats.segments_distribution).map(([name, value]) => ({
       name, value,
     }))
-  }, [stats])
-
-  const recoStatusData = useMemo(() => {
-    if (!stats) return []
-    const r = stats.recommendations
-    return [
-      { name: 'Acceptées', value: r.accepted, color: STATUS_COLORS.accepted },
-      { name: 'Refusées', value: r.rejected, color: STATUS_COLORS.rejected },
-      { name: 'En attente', value: r.pending, color: STATUS_COLORS.pending },
-    ].filter((d) => d.value > 0)
   }, [stats])
 
   const filtered = useMemo(() => {
@@ -222,14 +223,14 @@ export default function AdvisorPortfolio() {
           {/* Header */}
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-800 to-primary flex items-center justify-center">
                 <Briefcase size={20} className="text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-deep-blue">Mon Portefeuille</h1>
+                <h1 className="text-xl font-bold text-amber-800">{t('advisor_portfolio.title')}</h1>
                 {!loading && (
                   <p className="text-sm text-gray-500">
-                    {clients.length} client{clients.length !== 1 ? 's' : ''} assigné{clients.length !== 1 ? 's' : ''}
+                    {t('advisor_portfolio.clients_one', { count: clients.length })}
                   </p>
                 )}
               </div>
@@ -240,7 +241,7 @@ export default function AdvisorPortfolio() {
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Rechercher un client..."
+                placeholder={t('advisor_portfolio.search_placeholder')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 pr-4 py-2 text-sm border border-modern-gray rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all w-60"
@@ -251,7 +252,7 @@ export default function AdvisorPortfolio() {
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
               <p className="text-primary text-sm font-medium mb-2">{error}</p>
-              <button onClick={fetchPortfolio} className="btn-primary px-4 py-1.5 text-sm">Réessayer</button>
+              <button onClick={fetchPortfolio} className="btn-primary px-4 py-1.5 text-sm">{t('common.retry')}</button>
             </div>
           )}
 
@@ -264,25 +265,25 @@ export default function AdvisorPortfolio() {
             ) : (
               <>
                 <KPICard
-                  title="Clients assignés"
+                  title={t('advisor_portfolio.kpi_assigned')}
                   value={stats.total_clients}
                   icon={Users}
                   accent="blue"
                 />
                 <KPICard
-                  title="Clients actifs"
+                  title={t('advisor_portfolio.kpi_active')}
                   value={stats.active_clients}
                   icon={CheckCircle}
                   accent="green"
                 />
                 <KPICard
-                  title="Recos générées"
+                  title={t('advisor_portfolio.kpi_recos')}
                   value={stats.recommendations.total_generated}
                   icon={Star}
                   accent="gold"
                 />
                 <KPICard
-                  title="Taux d'acceptation"
+                  title={t('advisor_portfolio.kpi_acceptance')}
                   value={stats.recommendations.acceptance_rate}
                   suffix=" %"
                   icon={Briefcase}
@@ -299,7 +300,7 @@ export default function AdvisorPortfolio() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Segments bar chart */}
               {segmentsData.length > 0 && (
-                <ChartCard title="Répartition par segment K-Means" icon={Users}>
+                <ChartCard title={t('advisor_portfolio.chart_segments')} icon={Users}>
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={segmentsData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
                       <XAxis
@@ -312,7 +313,7 @@ export default function AdvisorPortfolio() {
                       />
                       <YAxis tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
                       <Tooltip content={<StatsTooltip />} />
-                      <Bar dataKey="value" name="Clients" fill={SEGMENT_COLOR} radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="value" name={t('advisor_portfolio.col_client')} fill={SEGMENT_COLOR} radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartCard>
@@ -320,7 +321,7 @@ export default function AdvisorPortfolio() {
 
               {/* Reco status pie chart */}
               {recoStatusData.length > 0 && (
-                <ChartCard title="Statut des recommandations" icon={PieIcon}>
+                <ChartCard title={t('advisor_portfolio.chart_reco_status')} icon={PieIcon}>
                   <ResponsiveContainer width="100%" height={220}>
                     <PieChart>
                       <Pie
@@ -356,13 +357,13 @@ export default function AdvisorPortfolio() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-surface border-b border-modern-gray text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="text-left px-4 py-3">Client</th>
-                  <th className="text-left px-4 py-3">Segment</th>
-                  <th className="text-left px-4 py-3">Statut</th>
-                  <th className="text-left px-4 py-3">Revenus</th>
-                  <th className="text-left px-4 py-3">Recos</th>
-                  <th className="text-left px-4 py-3">Acceptation</th>
-                  <th className="text-left px-4 py-3">Actions</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_client')}</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_segment')}</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_status')}</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_income')}</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_recos')}</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_acceptance')}</th>
+                  <th className="text-left px-4 py-3">{t('advisor_portfolio.col_actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-modern-gray">
@@ -373,7 +374,7 @@ export default function AdvisorPortfolio() {
                     <td colSpan={7} className="py-16 text-center">
                       <Users size={40} className="text-modern-gray mx-auto mb-3" />
                       <p className="text-gray-400 text-sm">
-                        {search ? 'Aucun client ne correspond à votre recherche.' : 'Aucun client dans votre portefeuille.'}
+                        {search ? t('advisor_portfolio.no_results') : t('advisor_portfolio.no_clients')}
                       </p>
                     </td>
                   </tr>
@@ -387,7 +388,7 @@ export default function AdvisorPortfolio() {
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-800 to-primary flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                             {getInitials(client.user.username)}
                           </div>
                           <div className="min-w-0">
@@ -398,11 +399,11 @@ export default function AdvisorPortfolio() {
                       </td>
                       <td className="px-4 py-3">
                         {client.segment_label && client.segment_label !== 'Non segmenté' ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-deep-blue/10 text-deep-blue">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-800/10 text-amber-800">
                             {client.segment_label}
                           </span>
                         ) : (
-                          <span className="text-xs text-gray-400 italic">Non segmenté</span>
+                          <span className="text-xs text-gray-400 italic">{t('advisor_portfolio.not_segmented')}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -412,7 +413,7 @@ export default function AdvisorPortfolio() {
                         {client.revenus_net ? formatDT(parseFloat(client.revenus_net)) : '—'}
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-600">
-                        <span className="font-semibold text-deep-blue">{client.nb_recommandations_total ?? 0}</span>
+                        <span className="font-semibold text-amber-800">{client.nb_recommandations_total ?? 0}</span>
                         {(client.nb_recommandations_accepted ?? 0) > 0 && (
                           <span className="text-xs text-emerald-600 ml-1">
                             ({client.nb_recommandations_accepted}✓)
@@ -425,9 +426,9 @@ export default function AdvisorPortfolio() {
                       <td className="px-4 py-3">
                         <button
                           onClick={() => navigate(`/advisor/clients/${client.id}`)}
-                          className="flex items-center gap-1 text-xs font-semibold text-deep-blue hover:text-primary transition-colors"
+                          className="flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-primary transition-colors"
                         >
-                          Voir le dossier <ChevronRight size={14} />
+                          {t('advisor_portfolio.btn_see_file')} <ChevronRight size={14} />
                         </button>
                       </td>
                     </motion.tr>
@@ -445,7 +446,7 @@ export default function AdvisorPortfolio() {
               <div className="bg-white rounded-2xl p-10 text-center shadow">
                 <Users size={36} className="text-modern-gray mx-auto mb-3" />
                 <p className="text-gray-400 text-sm">
-                  {search ? 'Aucun résultat.' : 'Aucun client dans votre portefeuille.'}
+                  {search ? t('advisor_portfolio.no_results') : t('advisor_portfolio.no_clients')}
                 </p>
               </div>
             ) : (
@@ -459,11 +460,11 @@ export default function AdvisorPortfolio() {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-800 to-primary flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                           {getInitials(client.user.username)}
                         </div>
                         <div>
-                          <p className="font-semibold text-deep-blue text-sm">{client.user.username}</p>
+                          <p className="font-semibold text-amber-800 text-sm">{client.user.username}</p>
                           <p className="text-xs text-gray-400">{client.user.email}</p>
                         </div>
                       </div>

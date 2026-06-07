@@ -1,4 +1,4 @@
-"""Reset password par email — request + confirm (token expiry 1h)."""
+"""Reset password par email — request + confirm (token expiry 1h) + forgot (temp password 24h)."""
 import secrets
 from datetime import timedelta
 
@@ -13,9 +13,11 @@ from rest_framework.permissions import AllowAny
 
 from .models import User, PasswordResetToken
 from .api_views import _validate_password_strength
+from .utils import generate_temp_password
 
 
 TOKEN_VALIDITY = timedelta(hours=1)
+TEMP_PASSWORD_VALIDITY = timedelta(hours=24)
 
 
 def _send_reset_email(user, token_value, reset_link):
@@ -45,6 +47,81 @@ def _send_reset_email(user, token_value, reset_link):
         html_message=html_message,
         fail_silently=False,
     )
+
+
+def _send_forgot_password_email(user, temp_password):
+    context = {
+        'username': user.username,
+        'temp_password': temp_password,
+    }
+    try:
+        html_message = render_to_string('email/forgot_password.html', context)
+    except Exception:
+        html_message = None
+    plain_message = (
+        f"Bonjour {user.username},\n\n"
+        f"Votre mot de passe temporaire est : {temp_password}\n\n"
+        f"Veuillez le changer après connexion. Ce mot de passe est valable 24 heures.\n\n"
+        f"Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n"
+        f"BankReco"
+    )
+    send_mail(
+        subject="Votre mot de passe temporaire BankReco",
+        message=plain_message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        html_message=html_message,
+        fail_silently=False,
+    )
+
+
+class ForgotPasswordView(APIView):
+    """
+    POST /api/auth/forgot-password/
+    Body: { "email": "..." }
+
+    Génère un mot de passe temporaire (valide 24h), le hash en DB, l'envoie par email.
+    Retourne 404 si l'email n'existe pas (comportement explicite demandé par le client).
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        if not email:
+            return Response(
+                {'email': "L'adresse email est requise."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            user = User.objects.get(email__iexact=email, is_active=True)
+        except User.DoesNotExist:
+            return Response(
+                {'email': "Aucun compte associé à cet email."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        temp_password = generate_temp_password()
+        user.set_password(temp_password)
+        user.must_change_password = True
+        user.temp_password_expires_at = timezone.now() + TEMP_PASSWORD_VALIDITY
+        user.failed_login_attempts = 0
+        user.lockout_until = None
+        user.save(update_fields=[
+            'password', 'must_change_password', 'temp_password_expires_at',
+            'failed_login_attempts', 'lockout_until',
+        ])
+
+        try:
+            _send_forgot_password_email(user, temp_password)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception("SMTP failed for forgot password")
+
+        return Response(
+            {'detail': "Un mot de passe temporaire a été envoyé à votre adresse email."},
+            status=status.HTTP_200_OK,
+        )
 
 
 class PasswordResetRequestView(APIView):
@@ -152,11 +229,11 @@ class PasswordResetConfirmView(APIView):
         user = token.user
         user.set_password(new_password)
         user.must_change_password = False
-        # Si le compte était verrouillé, on le déverrouille
+        user.temp_password_expires_at = None
         user.failed_login_attempts = 0
         user.lockout_until = None
         user.save(update_fields=[
-            'password', 'must_change_password',
+            'password', 'must_change_password', 'temp_password_expires_at',
             'failed_login_attempts', 'lockout_until',
         ])
         token.mark_used()

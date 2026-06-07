@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { AlertTriangle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface Props {
   open: boolean
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function ConfirmDialog({ open, title, message, onConfirm, onCancel }: Props) {
+  const { t } = useTranslation()
   return (
     <AnimatePresence>
       {open && (
@@ -35,13 +37,13 @@ export default function ConfirmDialog({ open, title, message, onConfirm, onCance
             <p className="text-gray-600 mb-6">{message}</p>
             <div className="flex gap-3">
               <button onClick={onCancel} className="flex-1 btn-outline text-sm py-2">
-                Annuler
+                {t('common.cancel')}
               </button>
               <button
                 onClick={onConfirm}
                 className="flex-1 bg-gradient-to-r from-primary to-primary-dark text-white py-2 rounded-xl font-semibold text-sm hover:shadow-glow-red transition-all"
               >
-                Confirmer
+                {t('common.confirm')}
               </button>
             </div>
           </motion.div>

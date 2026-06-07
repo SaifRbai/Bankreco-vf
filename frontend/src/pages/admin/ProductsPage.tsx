@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, X, Edit2, PowerOff, Power } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import ProductTypeIcon from '../../components/ProductTypeIcon'
@@ -46,6 +47,7 @@ function ProductCard({
   onEdit: (p: BankProduct) => void
   onToggle: (p: BankProduct) => void
 }) {
+  const { t } = useTranslation()
   return (
     <motion.div
       layout
@@ -63,7 +65,7 @@ function ProductCard({
             </div>
           </div>
           <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex-shrink-0 ${product.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-            {product.is_active ? 'Actif' : 'Désactivé'}
+            {product.is_active ? t('products_page.status_active') : t('products_page.status_inactive')}
           </span>
         </div>
 
@@ -71,7 +73,7 @@ function ProductCard({
 
         {product.taux_interet && (
           <p className="text-sm font-bold text-gold">
-            {product.taux_interet}% <span className="text-xs font-normal text-gray-400">taux d'intérêt</span>
+            {product.taux_interet}% <span className="text-xs font-normal text-gray-400">{t('products_page.interest_rate_label')}</span>
           </p>
         )}
       </div>
@@ -81,13 +83,15 @@ function ProductCard({
           onClick={() => onEdit(product)}
           className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-deep-blue hover:bg-surface py-1.5 rounded-lg transition-colors"
         >
-          <Edit2 size={13} /> Modifier
+          <Edit2 size={13} /> {t('products_page.btn_edit')}
         </button>
         <button
           onClick={() => onToggle(product)}
           className={`flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg transition-colors ${product.is_active ? 'text-primary hover:bg-red-50' : 'text-green-700 hover:bg-green-50'}`}
         >
-          {product.is_active ? <><PowerOff size={13} /> Désactiver</> : <><Power size={13} /> Réactiver</>}
+          {product.is_active
+            ? <><PowerOff size={13} /> {t('products_page.btn_deactivate')}</>
+            : <><Power size={13} /> {t('products_page.btn_reactivate')}</>}
         </button>
       </div>
     </motion.div>
@@ -111,6 +115,7 @@ function SkeletonCard() {
 }
 
 export default function ProductsPage() {
+  const { t } = useTranslation()
   const { push } = useToastStore()
 
   const [products, setProducts] = useState<BankProduct[]>([])
@@ -135,7 +140,7 @@ export default function ProductsPage() {
       const data: BankProduct[] = res.data.results ?? res.data
       setProducts(data)
     } catch {
-      push('Impossible de charger les produits', 'error')
+      push(t('products_page.toast_load_err'), 'error')
     } finally {
       setLoading(false)
     }
@@ -168,15 +173,15 @@ export default function ProductsPage() {
       const payload = { ...data, taux_interet: data.taux_interet || null }
       if (editingProduct) {
         await productsApi.update(editingProduct.id, payload)
-        push('Produit mis à jour', 'success')
+        push(t('products_page.toast_updated'), 'success')
       } else {
         await productsApi.create(payload)
-        push('Produit créé', 'success')
+        push(t('products_page.toast_created'), 'success')
       }
       setModalOpen(false)
       fetchProducts()
     } catch {
-      push('Erreur lors de la sauvegarde', 'error')
+      push(t('products_page.toast_save_err'), 'error')
     } finally {
       setSaving(false)
     }
@@ -186,14 +191,14 @@ export default function ProductsPage() {
     try {
       if (p.is_active) {
         await productsApi.delete(p.id)
-        push('Produit désactivé', 'info')
+        push(t('products_page.toast_deactivated'), 'info')
       } else {
         await productsApi.update(p.id, { is_active: true })
-        push('Produit réactivé', 'success')
+        push(t('products_page.toast_reactivated'), 'success')
       }
       fetchProducts()
     } catch {
-      push('Erreur lors de la mise à jour', 'error')
+      push(t('products_page.toast_toggle_err'), 'error')
     }
     setToggleTarget(null)
   }
@@ -210,11 +215,11 @@ export default function ProductsPage() {
 
         <ConfirmDialog
           open={toggleTarget !== null}
-          title={toggleTarget?.is_active ? 'Désactiver ce produit ?' : 'Réactiver ce produit ?'}
+          title={toggleTarget?.is_active ? t('products_page.confirm_deactivate_title') : t('products_page.confirm_reactivate_title')}
           message={
             toggleTarget?.is_active
-              ? `"${toggleTarget?.nom}" ne sera plus recommandé aux clients.`
-              : `"${toggleTarget?.nom}" sera à nouveau recommandé aux clients.`
+              ? t('products_page.confirm_deactivate_msg', { name: toggleTarget?.nom })
+              : t('products_page.confirm_reactivate_msg', { name: toggleTarget?.nom })
           }
           onConfirm={() => toggleTarget && handleToggle(toggleTarget)}
           onCancel={() => setToggleTarget(null)}
@@ -237,7 +242,7 @@ export default function ProductsPage() {
               >
                 <div className="flex items-center justify-between px-6 py-4 border-b border-modern-gray">
                   <h2 className="text-base font-bold text-deep-blue">
-                    {editingProduct ? 'Modifier le produit' : 'Nouveau produit'}
+                    {editingProduct ? t('products_page.modal_edit_title') : t('products_page.modal_create_title')}
                   </h2>
                   <button onClick={() => setModalOpen(false)} className="text-gray-400 hover:text-gray-600">
                     <X size={20} />
@@ -247,50 +252,54 @@ export default function ProductsPage() {
                 <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
-                      <label className="form-label">Nom du produit *</label>
-                      <input {...register('nom')} className="form-input" placeholder="ex: Livret Épargne Plus" />
+                      <label className="form-label">{t('products_page.field_name')}</label>
+                      <input {...register('nom')} className="form-input" placeholder={t('products_page.field_name_ph')} />
                       {errors.nom && <p className="form-error">{errors.nom.message}</p>}
                     </div>
                     <div>
-                      <label className="form-label">Type *</label>
+                      <label className="form-label">{t('products_page.field_type')}</label>
                       <select {...register('type')} className="form-input">
-                        <option value="epargne">Épargne</option>
-                        <option value="credit">Crédit</option>
-                        <option value="assurance">Assurance</option>
-                        <option value="investissement">Investissement</option>
-                        <option value="retraite">Retraite</option>
+                        <option value="epargne">{t('product_types.epargne')}</option>
+                        <option value="credit">{t('product_types.credit')}</option>
+                        <option value="assurance">{t('product_types.assurance')}</option>
+                        <option value="investissement">{t('product_types.investissement')}</option>
+                        <option value="retraite">{t('product_types.retraite')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="form-label">Taux d'intérêt (%)</label>
-                      <input type="number" step="0.01" min="0" {...register('taux_interet')} className="form-input" placeholder="ex: 3.50" />
+                      <label className="form-label">{t('products_page.field_rate')}</label>
+                      <input type="number" step="0.01" min="0" {...register('taux_interet')} className="form-input" placeholder={t('products_page.field_rate_ph')} />
                     </div>
                   </div>
 
                   <div>
-                    <label className="form-label">Description *</label>
+                    <label className="form-label">{t('products_page.field_desc')}</label>
                     <textarea {...register('description')} rows={3} className="form-input resize-none" placeholder="Description complète du produit..." />
                     {errors.description && <p className="form-error">{errors.description.message}</p>}
                   </div>
 
                   <div>
-                    <label className="form-label">Conditions *</label>
-                    <textarea {...register('conditions')} rows={2} className="form-input resize-none" placeholder="Conditions d'éligibilité..." />
+                    <label className="form-label">{t('products_page.field_conditions')}</label>
+                    <textarea {...register('conditions')} rows={2} className="form-input resize-none" placeholder={t('products_page.field_conditions_ph')} />
                     {errors.conditions && <p className="form-error">{errors.conditions.message}</p>}
                   </div>
 
                   <div>
-                    <label className="form-label">Profil cible *</label>
-                    <input {...register('cible_profil')} className="form-input" placeholder="ex: Jeune actif, épargnant prudent..." />
+                    <label className="form-label">{t('products_page.field_target')}</label>
+                    <input {...register('cible_profil')} className="form-input" placeholder={t('products_page.field_target_ph')} />
                     {errors.cible_profil && <p className="form-error">{errors.cible_profil.message}</p>}
                   </div>
 
                   <div className="flex gap-3 pt-2 border-t border-modern-gray">
                     <button type="button" onClick={() => setModalOpen(false)} className="flex-1 btn-outline text-sm py-2">
-                      Annuler
+                      {t('common.cancel')}
                     </button>
                     <button type="submit" disabled={saving} className="flex-1 btn-primary text-sm py-2 disabled:opacity-60">
-                      {saving ? 'Sauvegarde...' : editingProduct ? 'Mettre à jour' : 'Créer'}
+                      {saving
+                        ? t('products_page.btn_saving')
+                        : editingProduct
+                          ? t('products_page.btn_update')
+                          : t('products_page.btn_create')}
                     </button>
                   </div>
                 </form>
@@ -303,15 +312,17 @@ export default function ProductsPage() {
           {/* Header */}
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h1 className="text-xl font-bold text-deep-blue">Catalogue Produits</h1>
+              <h1 className="text-xl font-bold text-deep-blue">{t('products_page.title')}</h1>
               {!loading && (
                 <p className="text-sm text-gray-500">
-                  {filtered.length} produit{filtered.length !== 1 ? 's' : ''} affiché{filtered.length !== 1 ? 's' : ''}
+                  {filtered.length === 1
+                    ? t('products_page.count_one', { count: filtered.length })
+                    : t('products_page.count_other', { count: filtered.length })}
                 </p>
               )}
             </div>
             <button onClick={openCreate} className="flex items-center gap-2 btn-primary px-4 py-2 text-sm">
-              <Plus size={16} /> Nouveau produit
+              <Plus size={16} /> {t('products_page.btn_new')}
             </button>
           </div>
 
@@ -322,12 +333,12 @@ export default function ProductsPage() {
               onChange={(e) => setTypeFilter(e.target.value as FilterType)}
               className="form-input text-sm w-48"
             >
-              <option value="">Tous les types</option>
-              <option value="epargne">Épargne</option>
-              <option value="credit">Crédit</option>
-              <option value="assurance">Assurance</option>
-              <option value="investissement">Investissement</option>
-              <option value="retraite">Retraite</option>
+              <option value="">{t('products_page.filter_all_types')}</option>
+              <option value="epargne">{t('product_types.epargne')}</option>
+              <option value="credit">{t('product_types.credit')}</option>
+              <option value="assurance">{t('product_types.assurance')}</option>
+              <option value="investissement">{t('product_types.investissement')}</option>
+              <option value="retraite">{t('product_types.retraite')}</option>
             </select>
             <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer select-none">
               <input
@@ -336,7 +347,7 @@ export default function ProductsPage() {
                 onChange={(e) => setShowInactive(e.target.checked)}
                 className="accent-deep-blue w-4 h-4"
               />
-              Inclure les produits désactivés
+              {t('products_page.show_inactive')}
             </label>
           </div>
 
@@ -347,7 +358,7 @@ export default function ProductsPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="bg-white rounded-2xl p-10 text-center shadow border border-modern-gray">
-              <p className="text-gray-400 text-sm">Aucun produit ne correspond aux filtres sélectionnés.</p>
+              <p className="text-gray-400 text-sm">{t('products_page.no_products')}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

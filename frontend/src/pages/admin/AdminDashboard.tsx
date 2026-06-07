@@ -6,6 +6,7 @@ import {
   ResponsiveContainer, Legend,
 } from 'recharts'
 import { Users, Package, Star, TrendingUp, RefreshCw, AlertTriangle } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import KPICard from '../../components/KPICard'
@@ -52,13 +53,13 @@ const TYPE_LABELS: Record<string, string> = {
   retraite: 'Retraite',
 }
 
-const ROLE_COLORS = ['#1E3A5F', '#C8102E', '#D4AF37']
+const ROLE_COLORS = ['#B45309', '#C8102E', '#D4AF37']
 
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-white border border-modern-gray rounded-xl shadow-lg px-3 py-2 text-xs">
-      <p className="font-semibold text-deep-blue mb-1">{label}</p>
+      <p className="font-semibold text-amber-800 mb-1">{label}</p>
       {payload.map((p: any) => (
         <p key={p.name} style={{ color: p.color ?? p.fill }}>
           {p.name}: <span className="font-bold">{p.value}</span>
@@ -71,7 +72,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-2xl shadow border border-modern-gray p-5">
-      <h3 className="text-sm font-bold text-deep-blue mb-4">{title}</h3>
+      <h3 className="text-sm font-bold text-amber-800 mb-4">{title}</h3>
       {children}
     </div>
   )
@@ -87,6 +88,7 @@ function SkeletonKPI() {
 }
 
 export default function AdminDashboard() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { push } = useToastStore()
   const [stats, setStats] = useState<StatsData | null>(null)
@@ -100,7 +102,7 @@ export default function AdminDashboard() {
       const res = await adminApi.getStats()
       setStats(res.data)
     } catch {
-      push('Impossible de charger les statistiques', 'error')
+      push(t('admin_dashboard.error_load'), 'error')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -110,9 +112,9 @@ export default function AdminDashboard() {
   useEffect(() => { fetchStats() }, [])
 
   const roleData = stats ? [
-    { name: 'Clients', value: stats.users.by_role.client ?? 0 },
-    { name: 'Conseillers', value: stats.users.by_role.advisor ?? 0 },
-    { name: 'Admins', value: stats.users.by_role.admin ?? 0 },
+    { name: t('admin_dashboard.role_clients'), value: stats.users.by_role.client ?? 0 },
+    { name: t('admin_dashboard.role_advisors'), value: stats.users.by_role.advisor ?? 0 },
+    { name: t('admin_dashboard.role_admins'), value: stats.users.by_role.admin ?? 0 },
   ] : []
 
   const productTypeData = stats
@@ -125,9 +127,9 @@ export default function AdminDashboard() {
 
   const recoStatusData = stats
     ? [
-        { name: 'En attente', value: stats.recommendations.by_status.pending ?? 0, fill: '#f59e0b' },
-        { name: 'Acceptées', value: stats.recommendations.by_status.accepted ?? 0, fill: '#22c55e' },
-        { name: 'Refusées', value: stats.recommendations.by_status.rejected ?? 0, fill: '#ef4444' },
+        { name: t('admin_dashboard.reco_pending'), value: stats.recommendations.by_status.pending ?? 0, fill: '#f59e0b' },
+        { name: t('admin_dashboard.reco_accepted'), value: stats.recommendations.by_status.accepted ?? 0, fill: '#22c55e' },
+        { name: t('admin_dashboard.reco_rejected'), value: stats.recommendations.by_status.rejected ?? 0, fill: '#ef4444' },
       ]
     : []
 
@@ -141,8 +143,8 @@ export default function AdminDashboard() {
           {/* Header */}
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h1 className="text-xl font-bold text-deep-blue">Tableau de bord</h1>
-              <p className="text-sm text-gray-500">Vue d'ensemble du système BankReco</p>
+              <h1 className="text-xl font-bold text-amber-800">{t('admin_dashboard.title')}</h1>
+              <p className="text-sm text-gray-500">{t('admin_dashboard.subtitle')}</p>
             </div>
             <button
               onClick={() => fetchStats(true)}
@@ -150,7 +152,7 @@ export default function AdminDashboard() {
               className="flex items-center gap-2 px-4 py-2 border border-modern-gray rounded-xl bg-white text-sm font-medium text-gray-600 hover:bg-surface transition-colors disabled:opacity-50"
             >
               <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-              Actualiser
+              {t('admin_dashboard.refresh')}
             </button>
           </div>
 
@@ -163,13 +165,15 @@ export default function AdminDashboard() {
             >
               <AlertTriangle size={18} className="text-primary flex-shrink-0" />
               <p className="text-sm text-primary font-medium flex-1">
-                {stats.users.locked} compte{stats.users.locked > 1 ? 's' : ''} verrouillé{stats.users.locked > 1 ? 's' : ''} — action requise
+                {stats.users.locked === 1
+                  ? t('admin_dashboard.locked_alert_one', { count: stats.users.locked })
+                  : t('admin_dashboard.locked_alert_other', { count: stats.users.locked })}
               </p>
               <button
                 onClick={() => navigate('/admin/users')}
                 className="text-xs font-bold text-primary hover:underline whitespace-nowrap"
               >
-                Gérer les utilisateurs →
+                {t('admin_dashboard.manage_users')}
               </button>
             </motion.div>
           )}
@@ -185,11 +189,11 @@ export default function AdminDashboard() {
               animate={{ opacity: 1 }}
               className="grid grid-cols-2 lg:grid-cols-4 gap-4"
             >
-              <KPICard title="Total Utilisateurs" value={stats.users.total} icon={Users} iconColor="bg-deep-blue" />
-              <KPICard title="Produits Actifs" value={stats.products.active} icon={Package} iconColor="bg-green-600" />
-              <KPICard title="Recommandations" value={stats.recommendations.total_generated} icon={Star} iconColor="bg-gold" />
+              <KPICard title={t('admin_dashboard.kpi_users')} value={stats.users.total} icon={Users} iconColor="bg-amber-800" />
+              <KPICard title={t('admin_dashboard.kpi_products')} value={stats.products.active} icon={Package} iconColor="bg-green-600" />
+              <KPICard title={t('admin_dashboard.kpi_recos')} value={stats.recommendations.total_generated} icon={Star} iconColor="bg-gold" />
               <KPICard
-                title="Taux d'acceptation"
+                title={t('admin_dashboard.kpi_acceptance')}
                 value={Math.round(stats.recommendations.acceptance_rate ?? 0)}
                 icon={TrendingUp}
                 iconColor="bg-purple-600"
@@ -206,7 +210,7 @@ export default function AdminDashboard() {
               transition={{ delay: 0.1 }}
               className="grid grid-cols-1 lg:grid-cols-2 gap-5"
             >
-              <ChartCard title="Répartition des utilisateurs par rôle">
+              <ChartCard title={t('admin_dashboard.chart_by_role')}>
                 <ResponsiveContainer width="100%" height={220}>
                   <PieChart>
                     <Pie
@@ -228,7 +232,7 @@ export default function AdminDashboard() {
                 </ResponsiveContainer>
               </ChartCard>
 
-              <ChartCard title="Produits par type">
+              <ChartCard title={t('admin_dashboard.chart_by_type')}>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={productTypeData} barCategoryGap="30%">
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
@@ -253,10 +257,10 @@ export default function AdminDashboard() {
               transition={{ delay: 0.2 }}
               className="grid grid-cols-1 lg:grid-cols-2 gap-5"
             >
-              <ChartCard title="Statuts des recommandations">
+              <ChartCard title={t('admin_dashboard.chart_reco_status')}>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={recoStatusData} barCategoryGap="35%">
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }}  />
                     <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip content={<CustomTooltip />} />
                     <Bar dataKey="value" name="Recommandations" radius={[6, 6, 0, 0]}>
@@ -268,7 +272,7 @@ export default function AdminDashboard() {
                 </ResponsiveContainer>
               </ChartCard>
 
-              <ChartCard title="Distribution des segments">
+              <ChartCard title={t('admin_dashboard.chart_segments')}>
                 <div className="space-y-2 mt-1">
                   {Object.entries(stats.segments.distribution ?? {}).map(([label, count]) => {
                     const total = Object.values(stats.segments.distribution).reduce((a, b) => a + b, 0)
@@ -277,11 +281,11 @@ export default function AdminDashboard() {
                       <div key={label}>
                         <div className="flex items-center justify-between text-xs text-gray-600 mb-1">
                           <span className="truncate max-w-[180px]">{label}</span>
-                          <span className="font-semibold text-deep-blue ml-2">{count} <span className="text-gray-400">({pct}%)</span></span>
+                          <span className="font-semibold text-amber-800 ml-2">{count} <span className="text-gray-400">({pct}%)</span></span>
                         </div>
                         <div className="h-1.5 bg-modern-gray rounded-full overflow-hidden">
                           <motion.div
-                            className="h-full rounded-full bg-gradient-to-r from-deep-blue to-primary"
+                            className="h-full rounded-full bg-gradient-to-r from-amber-800 to-primary"
                             initial={{ width: 0 }}
                             animate={{ width: `${pct}%` }}
                             transition={{ duration: 0.8, ease: 'easeOut' }}
@@ -304,26 +308,26 @@ export default function AdminDashboard() {
               className="bg-white rounded-2xl shadow border border-modern-gray overflow-hidden"
             >
               <div className="px-5 py-4 border-b border-modern-gray">
-                <h3 className="text-sm font-bold text-deep-blue">Top produits recommandés</h3>
+                <h3 className="text-sm font-bold text-amber-800">{t('admin_dashboard.top_products')}</h3>
               </div>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-surface text-xs text-gray-500 uppercase tracking-wide">
-                    <th className="text-left px-5 py-2.5">Rang</th>
-                    <th className="text-left px-5 py-2.5">Produit</th>
-                    <th className="text-right px-5 py-2.5">Recommandations</th>
+                    <th className="text-left px-5 py-2.5">{t('admin_dashboard.col_rank')}</th>
+                    <th className="text-left px-5 py-2.5">{t('admin_dashboard.col_product')}</th>
+                    <th className="text-right px-5 py-2.5">{t('admin_dashboard.col_recos')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-modern-gray">
                   {topProducts.map((p, i) => (
                     <tr key={p.product_id} className="hover:bg-surface transition-colors">
                       <td className="px-5 py-3">
-                        <span className="w-6 h-6 rounded-full bg-deep-blue text-white text-xs font-bold flex items-center justify-center">
+                        <span className="w-6 h-6 rounded-full bg-amber-800 text-white text-xs font-bold flex items-center justify-center">
                           {i + 1}
                         </span>
                       </td>
                       <td className="px-5 py-3 font-medium text-elegant-black">{p.nom}</td>
-                      <td className="px-5 py-3 text-right font-bold text-deep-blue">{p.count}</td>
+                      <td className="px-5 py-3 text-right font-bold text-amber-800">{p.count}</td>
                     </tr>
                   ))}
                 </tbody>

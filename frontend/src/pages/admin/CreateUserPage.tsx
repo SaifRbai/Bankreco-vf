@@ -5,35 +5,33 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
 import { UserPlus, ArrowLeft, CheckCircle, RotateCcw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
 
 const baseSchema = z.object({
-  username: z.string().min(3, 'Min 3 caractères').max(50),
-  email: z.string().email('Email invalide'),
-  role: z.enum(['client', 'advisor', 'admin']),
-  telephone: z.string().optional(),
-  date_naissance: z.string().optional(),
+  username:          z.string().min(3, 'Min 3 caractères').max(50),
+  email:             z.string().email('Email invalide'),
+  role:              z.enum(['client', 'advisor', 'admin']),
+  telephone:         z.string().optional(),
+  date_naissance:    z.string().optional(),
   situation_familiale: z.enum(['single', 'married', 'divorced', 'widowed']).optional(),
-  situation_pro: z.enum(['employed', 'self_employed', 'unemployed', 'retired', 'student']).optional(),
-  revenus_net: z.coerce.number().positive().optional().or(z.literal('')),
-  nb_enfants: z.coerce.number().min(0).optional().or(z.literal('')),
-  matricule: z.string().optional(),
-  branch: z.string().optional(),
+  situation_pro:     z.enum(['employed', 'self_employed', 'unemployed', 'retired', 'student']).optional(),
+  revenus_net:       z.coerce.number().positive().optional().or(z.literal('')),
+  nb_enfants:        z.coerce.number().min(0).optional().or(z.literal('')),
+  matricule:         z.string().optional(),
+  branch:            z.string().optional(),
 })
 
 type FormData = z.infer<typeof baseSchema>
-
-interface SuccessState {
-  email: string
-  username: string
-}
+interface SuccessState { email: string; username: string }
 
 export default function CreateUserPage() {
   const navigate = useNavigate()
   const { push } = useToastStore()
+  const { t } = useTranslation()
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState<SuccessState | null>(null)
 
@@ -63,8 +61,8 @@ export default function CreateUserPage() {
       }
 
       if (data.role === 'advisor') {
-        if (!data.matricule) { push('Matricule requis pour un conseiller', 'error'); setSubmitting(false); return }
-        if (!data.branch) { push('Agence requise pour un conseiller', 'error'); setSubmitting(false); return }
+        if (!data.matricule) { push(t('create_user.err_matricule'), 'error'); setSubmitting(false); return }
+        if (!data.branch)    { push(t('create_user.err_branch'),    'error'); setSubmitting(false); return }
         payload.matricule = data.matricule
         payload.branch = data.branch
       }
@@ -72,7 +70,7 @@ export default function CreateUserPage() {
       await adminApi.createUser(payload)
       setSuccess({ email: data.email, username: data.username })
     } catch (err: any) {
-      const msg = err?.response?.data?.detail ?? err?.response?.data?.email?.[0] ?? 'Erreur lors de la création'
+      const msg = err?.response?.data?.detail ?? err?.response?.data?.email?.[0] ?? t('create_user.err_create')
       push(msg, 'error')
     } finally {
       setSubmitting(false)
@@ -92,10 +90,9 @@ export default function CreateUserPage() {
               <CheckCircle size={36} className="text-green-600" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-deep-blue">Utilisateur créé !</h2>
+              <h2 className="text-xl font-bold text-deep-blue">{t('create_user.success_title')}</h2>
               <p className="text-sm text-gray-500 mt-2">
-                Un email avec le mot de passe temporaire a été envoyé à{' '}
-                <span className="font-semibold text-elegant-black">{success.email}</span>
+                {t('create_user.success_msg', { email: success.email })}
               </p>
             </div>
             <div className="flex flex-col gap-3 pt-2">
@@ -103,13 +100,10 @@ export default function CreateUserPage() {
                 onClick={() => { setSuccess(null); reset() }}
                 className="w-full flex items-center justify-center gap-2 btn-outline py-2.5 text-sm"
               >
-                <RotateCcw size={15} /> Créer un autre utilisateur
+                <RotateCcw size={15} /> {t('create_user.btn_create_another')}
               </button>
-              <button
-                onClick={() => navigate('/admin/users')}
-                className="w-full btn-primary py-2.5 text-sm"
-              >
-                Retour à la liste
+              <button onClick={() => navigate('/admin/users')} className="w-full btn-primary py-2.5 text-sm">
+                {t('create_user.btn_back')}
               </button>
             </div>
           </motion.div>
@@ -126,7 +120,7 @@ export default function CreateUserPage() {
             onClick={() => navigate('/admin/users')}
             className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-deep-blue mb-5 transition-colors"
           >
-            <ArrowLeft size={16} /> Retour à la liste
+            <ArrowLeft size={16} /> {t('create_user.btn_back')}
           </button>
 
           <div className="bg-white rounded-2xl shadow-lg border border-modern-gray p-6">
@@ -135,43 +129,40 @@ export default function CreateUserPage() {
                 <UserPlus size={20} className="text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-bold text-deep-blue">Créer un utilisateur</h1>
-                <p className="text-xs text-gray-500">Un email avec les identifiants sera envoyé</p>
+                <h1 className="text-lg font-bold text-deep-blue">{t('create_user.title')}</h1>
+                <p className="text-xs text-gray-500">{t('create_user.subtitle')}</p>
               </div>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
-              {/* Champs communs */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="form-label">Nom d'utilisateur *</label>
-                  <input {...register('username')} className="form-input" placeholder="ex: john_doe" />
+                  <label className="form-label">{t('create_user.field_username')}</label>
+                  <input {...register('username')} className="form-input" placeholder={t('create_user.field_username_ph')} />
                   {errors.username && <p className="form-error">{errors.username.message}</p>}
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="form-label">Email *</label>
-                  <input type="email" {...register('email')} className="form-input" placeholder="john@bankreco.dz" />
+                  <label className="form-label">{t('create_user.field_email')}</label>
+                  <input type="email" {...register('email')} className="form-input" placeholder={t('create_user.field_email_ph')} />
                   {errors.email && <p className="form-error">{errors.email.message}</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="form-label">Rôle *</label>
+                  <label className="form-label">{t('create_user.field_role')}</label>
                   <select {...register('role')} className="form-input">
-                    <option value="client">Client</option>
-                    <option value="advisor">Conseiller</option>
-                    <option value="admin">Administrateur</option>
+                    <option value="client">{t('roles.client')}</option>
+                    <option value="advisor">{t('roles.advisor')}</option>
+                    <option value="admin">{t('roles.admin')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="form-label">Téléphone</label>
-                  <input {...register('telephone')} className="form-input" placeholder="0555 123 456" />
+                  <label className="form-label">{t('create_user.field_phone')}</label>
+                  <input {...register('telephone')} className="form-input" placeholder={t('create_user.field_phone_ph')} />
                 </div>
               </div>
 
-              {/* Champs conditionnels selon le rôle */}
               <AnimatePresence mode="wait">
                 {role === 'client' && (
                   <motion.div
@@ -182,43 +173,43 @@ export default function CreateUserPage() {
                     className="overflow-hidden"
                   >
                     <div className="border-t border-modern-gray pt-4 space-y-4">
-                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Informations client</p>
+                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('create_user.section_client')}</p>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="form-label">Date de naissance</label>
+                          <label className="form-label">{t('create_user.field_dob')}</label>
                           <input type="date" {...register('date_naissance')} className="form-input" />
                         </div>
                         <div>
-                          <label className="form-label">Nombre d'enfants</label>
+                          <label className="form-label">{t('create_user.field_children')}</label>
                           <input type="number" min={0} {...register('nb_enfants')} className="form-input" placeholder="0" />
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="form-label">Situation familiale</label>
+                          <label className="form-label">{t('create_user.field_family')}</label>
                           <select {...register('situation_familiale')} className="form-input">
-                            <option value="">Sélectionner...</option>
-                            <option value="single">Célibataire</option>
-                            <option value="married">Marié(e)</option>
-                            <option value="divorced">Divorcé(e)</option>
-                            <option value="widowed">Veuf/Veuve</option>
+                            <option value="">{t('common.select_placeholder')}</option>
+                            <option value="single">{t('family_status.single')}</option>
+                            <option value="married">{t('family_status.married')}</option>
+                            <option value="divorced">{t('family_status.divorced')}</option>
+                            <option value="widowed">{t('family_status.widowed')}</option>
                           </select>
                         </div>
                         <div>
-                          <label className="form-label">Situation professionnelle</label>
+                          <label className="form-label">{t('create_user.field_job')}</label>
                           <select {...register('situation_pro')} className="form-input">
-                            <option value="">Sélectionner...</option>
-                            <option value="employed">Salarié</option>
-                            <option value="self_employed">Indépendant</option>
-                            <option value="unemployed">Sans emploi</option>
-                            <option value="retired">Retraité</option>
-                            <option value="student">Étudiant</option>
+                            <option value="">{t('common.select_placeholder')}</option>
+                            <option value="employed">{t('job_status.employed')}</option>
+                            <option value="self_employed">{t('job_status.self_employed')}</option>
+                            <option value="unemployed">{t('job_status.unemployed')}</option>
+                            <option value="retired">{t('job_status.retired')}</option>
+                            <option value="student">{t('job_status.student')}</option>
                           </select>
                         </div>
                       </div>
                       <div>
-                        <label className="form-label">Revenus nets mensuels (DT)</label>
-                        <input type="number" min={0} {...register('revenus_net')} className="form-input" placeholder="ex: 85000" />
+                        <label className="form-label">{t('create_user.field_income')}</label>
+                        <input type="number" min={0} {...register('revenus_net')} className="form-input" placeholder={t('create_user.field_income_ph')} />
                       </div>
                     </div>
                   </motion.div>
@@ -233,17 +224,15 @@ export default function CreateUserPage() {
                     className="overflow-hidden"
                   >
                     <div className="border-t border-modern-gray pt-4 space-y-4">
-                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Informations conseiller</p>
+                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('create_user.section_advisor')}</p>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="form-label">Matricule *</label>
-                          <input {...register('matricule')} className="form-input" placeholder="ADV001" />
-                          {errors.matricule && <p className="form-error">{errors.matricule.message}</p>}
+                          <label className="form-label">{t('create_user.field_matricule')}</label>
+                          <input {...register('matricule')} className="form-input" placeholder={t('create_user.field_matricule_ph')} />
                         </div>
                         <div>
-                          <label className="form-label">Agence *</label>
-                          <input {...register('branch')} className="form-input" placeholder="Alger Centre" />
-                          {errors.branch && <p className="form-error">{errors.branch.message}</p>}
+                          <label className="form-label">{t('create_user.field_branch')}</label>
+                          <input {...register('branch')} className="form-input" placeholder={t('create_user.field_branch_ph')} />
                         </div>
                       </div>
                     </div>
@@ -257,7 +246,7 @@ export default function CreateUserPage() {
                   onClick={() => navigate('/admin/users')}
                   className="flex-1 btn-outline text-sm py-2.5"
                 >
-                  Annuler
+                  {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
@@ -270,9 +259,9 @@ export default function CreateUserPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                       </svg>
-                      Création...
+                      {t('create_user.btn_creating')}
                     </span>
-                  ) : 'Créer l\'utilisateur'}
+                  ) : t('create_user.btn_create')}
                 </button>
               </div>
             </form>

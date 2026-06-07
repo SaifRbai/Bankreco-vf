@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Lock, Eye, EyeOff, Loader2, ShieldCheck, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { authApi } from '../../api/auth'
 import { useAuthStore } from '../../store/authStore'
 
@@ -31,7 +32,7 @@ interface PasswordStrength {
   color: string
 }
 
-function getPasswordStrength(password: string): PasswordStrength {
+function getPasswordStrength(password: string, t: (key: string) => string): PasswordStrength {
   let score = 0
   if (password.length >= 8) score++
   if (password.length >= 12) score++
@@ -39,14 +40,15 @@ function getPasswordStrength(password: string): PasswordStrength {
   if (/[0-9]/.test(password)) score++
   if (/[^A-Za-z0-9]/.test(password)) score++
 
-  if (score <= 1) return { score, label: 'Très faible', color: 'bg-red-500' }
-  if (score === 2) return { score, label: 'Faible', color: 'bg-orange-400' }
-  if (score === 3) return { score, label: 'Moyen', color: 'bg-yellow-400' }
-  if (score === 4) return { score, label: 'Fort', color: 'bg-green-500' }
-  return { score, label: 'Très fort', color: 'bg-emerald-500' }
+  if (score <= 1) return { score, label: t('change_password.strength_very_weak'), color: 'bg-red-500' }
+  if (score === 2) return { score, label: t('change_password.strength_weak'), color: 'bg-orange-400' }
+  if (score === 3) return { score, label: t('change_password.strength_medium'), color: 'bg-yellow-400' }
+  if (score === 4) return { score, label: t('change_password.strength_strong'), color: 'bg-green-500' }
+  return { score, label: t('change_password.strength_very_strong'), color: 'bg-emerald-500' }
 }
 
 export default function ChangePasswordPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { user, setMustChangePassword, login } = useAuthStore()
   const [showCurrent, setShowCurrent] = useState(false)
@@ -64,7 +66,7 @@ export default function ChangePasswordPage() {
   } = useForm<FormData>({ resolver: zodResolver(schema) })
 
   const newPassword = watch('new_password', '')
-  const strength = newPassword.length > 0 ? getPasswordStrength(newPassword) : null
+  const strength = newPassword.length > 0 ? getPasswordStrength(newPassword, t) : null
 
   async function onSubmit(data: FormData) {
     setLoading(true)
@@ -89,7 +91,7 @@ export default function ChangePasswordPage() {
         e?.response?.data?.old_password ||
         e?.response?.data?.new_password ||
         e?.response?.data?.detail ||
-        'Mot de passe actuel incorrect ou une erreur est survenue.'
+        t('change_password.err_incorrect')
       setError(msg)
     } finally {
       setLoading(false)
@@ -143,16 +145,16 @@ export default function ChangePasswordPage() {
           <h1 className="text-2xl font-black text-white">
             Bank<span className="text-gold">Reco</span>
           </h1>
-          <p className="text-white/50 text-sm mt-1">Sécurisez votre compte</p>
+          <p className="text-white/50 text-sm mt-1">{t('change_password.page_subtitle')}</p>
         </div>
 
         {/* Card */}
         <div className="glass rounded-3xl p-8 shadow-premium">
           <div className="mb-5">
-            <h2 className="text-xl font-bold text-deep-blue">Changer le mot de passe</h2>
+            <h2 className="text-xl font-bold text-deep-blue">{t('change_password.title')}</h2>
             <div className="w-10 h-1 bg-gradient-to-r from-primary to-gold mt-2 rounded-full" />
             <p className="text-gray-500 text-sm mt-2">
-              Pour votre sécurité, définissez un nouveau mot de passe personnel avant de continuer.
+              {t('change_password.subtitle')}
             </p>
           </div>
 
@@ -171,8 +173,8 @@ export default function ChangePasswordPage() {
                 >
                   <CheckCircle2 size={36} className="text-green-500 mx-auto mb-2" />
                 </motion.div>
-                <p className="text-green-700 font-semibold">Mot de passe mis à jour !</p>
-                <p className="text-green-600 text-sm mt-1">Redirection vers votre espace...</p>
+                <p className="text-green-700 font-semibold">{t('change_password.success_title')}</p>
+                <p className="text-green-600 text-sm mt-1">{t('change_password.success_subtitle')}</p>
                 <div className="mt-3 h-1 bg-green-100 rounded-full overflow-hidden">
                   <motion.div
                     initial={{ width: '0%' }}
@@ -190,7 +192,7 @@ export default function ChangePasswordPage() {
               {/* Current password */}
               <div>
                 <label className="block text-sm font-medium text-deep-blue mb-1">
-                  Mot de passe actuel
+                  {t('change_password.field_current')}
                 </label>
                 <div className="relative">
                   <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -198,7 +200,7 @@ export default function ChangePasswordPage() {
                     {...register('current_password')}
                     type={showCurrent ? 'text' : 'password'}
                     className="input-field pl-10 pr-10"
-                    placeholder="Votre mot de passe actuel"
+                    placeholder={t('change_password.field_current_ph')}
                     autoComplete="current-password"
                   />
                   <button
@@ -218,7 +220,7 @@ export default function ChangePasswordPage() {
               {/* New password */}
               <div>
                 <label className="block text-sm font-medium text-deep-blue mb-1">
-                  Nouveau mot de passe
+                  {t('change_password.field_new')}
                 </label>
                 <div className="relative">
                   <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -226,7 +228,7 @@ export default function ChangePasswordPage() {
                     {...register('new_password')}
                     type={showNew ? 'text' : 'password'}
                     className="input-field pl-10 pr-10"
-                    placeholder="Min. 8 caractères, 1 majuscule, 1 chiffre"
+                    placeholder={t('change_password.field_new_ph')}
                     autoComplete="new-password"
                   />
                   <button
@@ -265,7 +267,7 @@ export default function ChangePasswordPage() {
               {/* Confirm password */}
               <div>
                 <label className="block text-sm font-medium text-deep-blue mb-1">
-                  Confirmer le nouveau mot de passe
+                  {t('change_password.field_confirm')}
                 </label>
                 <div className="relative">
                   <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -273,7 +275,7 @@ export default function ChangePasswordPage() {
                     {...register('confirm_password')}
                     type={showConfirm ? 'text' : 'password'}
                     className="input-field pl-10 pr-10"
-                    placeholder="Répétez le nouveau mot de passe"
+                    placeholder={t('change_password.field_confirm_ph')}
                     autoComplete="new-password"
                   />
                   <button
@@ -308,15 +310,15 @@ export default function ChangePasswordPage() {
 
               {/* Requirements hint */}
               <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-700 space-y-1">
-                <p className="font-semibold text-blue-800 mb-1">Exigences :</p>
+                <p className="font-semibold text-blue-800 mb-1">{t('change_password.req_title')}</p>
                 <p className={newPassword.length >= 8 ? 'text-green-600' : ''}>
-                  {newPassword.length >= 8 ? '✓' : '•'} Minimum 8 caractères
+                  {newPassword.length >= 8 ? '✓' : '•'} {t('change_password.req_length')}
                 </p>
                 <p className={/[A-Z]/.test(newPassword) ? 'text-green-600' : ''}>
-                  {/[A-Z]/.test(newPassword) ? '✓' : '•'} Au moins une lettre majuscule
+                  {/[A-Z]/.test(newPassword) ? '✓' : '•'} {t('change_password.req_uppercase')}
                 </p>
                 <p className={/[0-9]/.test(newPassword) ? 'text-green-600' : ''}>
-                  {/[0-9]/.test(newPassword) ? '✓' : '•'} Au moins un chiffre
+                  {/[0-9]/.test(newPassword) ? '✓' : '•'} {t('change_password.req_digit')}
                 </p>
               </div>
 
@@ -332,7 +334,7 @@ export default function ChangePasswordPage() {
                 ) : (
                   <ShieldCheck size={18} />
                 )}
-                {loading ? 'Mise à jour...' : 'Mettre à jour le mot de passe'}
+                {loading ? t('change_password.btn_updating') : t('change_password.btn_update')}
               </motion.button>
             </form>
           )}
@@ -340,8 +342,7 @@ export default function ChangePasswordPage() {
 
         {/* Connected user info */}
         <p className="text-center text-white/35 text-xs mt-4">
-          Connecté en tant que{' '}
-          <span className="text-white/55 font-medium">{user.username}</span>
+          {t('change_password.logged_as', { username: user.username })}
         </p>
       </motion.div>
     </div>

@@ -1,10 +1,12 @@
+/* ============================================================
+   THEME ORIGINAL — avant le rebrand BH Bank Tunisia
+   Pour restaurer : copier ce fichier vers ../src/styles/globals.css
+   ============================================================ */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ───────────────────────────────────────────────────────────
-   Design tokens & base layer
-   ─────────────────────────────────────────────────────────── */
 @layer base {
   *,
   *::before,
@@ -45,26 +47,22 @@
     letter-spacing: -0.005em;
   }
 
-  /* Display headings use Plus Jakarta Sans for editorial elegance */
   h1, h2, h3, .display {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
     letter-spacing: -0.02em;
   }
 
-  /* Reset focus ring — accessible + branded */
   :focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.30);
     border-radius: 6px;
   }
 
-  /* Selection — institutional red on cream */
   ::selection {
     background: rgba(200, 16, 46, 0.18);
     color: #0b1220;
   }
 
-  /* Subtle scrollbar (WebKit) */
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -84,12 +82,8 @@
   }
 }
 
-/* ───────────────────────────────────────────────────────────
-   Component layer
-   ─────────────────────────────────────────────────────────── */
 @layer components {
 
-  /* Glassmorphism — refined, less foggy, more institutional */
   .glass {
     @apply backdrop-blur-2xl bg-white/75 border border-white/40 shadow-premium;
   }
@@ -97,7 +91,6 @@
     @apply backdrop-blur-2xl bg-deep-blue-dark/40 border border-white/10 shadow-premium;
   }
 
-  /* ── Buttons ─────────────────────────────────────────── */
   .btn-primary {
     @apply relative inline-flex items-center justify-center gap-2
            bg-gradient-to-r from-primary to-primary-dark text-white
@@ -140,7 +133,6 @@
            hover:bg-deep-blue/5;
   }
 
-  /* ── Cards ────────────────────────────────────────────── */
   .card-premium {
     @apply relative bg-white rounded-2xl shadow-soft-lift p-6
            border border-slate-100
@@ -166,7 +158,6 @@
            hover:shadow-card-hover hover:-translate-y-0.5;
   }
 
-  /* ── Inputs ───────────────────────────────────────────── */
   .input-field {
     @apply w-full bg-white border border-slate-200 rounded-xl
            px-4 py-3 text-elegant-black placeholder:text-slate-400
@@ -186,7 +177,6 @@
     @apply pl-11;
   }
 
-  /* ── Sidebar links ────────────────────────────────────── */
   .sidebar-link {
     @apply relative flex items-center gap-3 px-4 py-2.5 rounded-xl
            text-white/65 font-medium text-sm
@@ -206,7 +196,6 @@
            shadow-[0_0_12px_rgba(200,16,46,0.5)];
   }
 
-  /* ── Forms ────────────────────────────────────────────── */
   .form-label {
     @apply block text-xs font-semibold uppercase tracking-wider text-deep-blue mb-1.5;
   }
@@ -223,20 +212,15 @@
     @apply text-xs font-medium text-primary mt-1 flex items-center gap-1;
   }
 
-  /* ── Pill / badge baseline ────────────────────────────── */
   .pill {
     @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
   }
 
-  /* ── Decorative section divider ──────────────────────── */
   .divider-brand {
     @apply h-1 w-12 rounded-full bg-gradient-to-r from-primary via-primary-dark to-deep-blue;
   }
 }
 
-/* ───────────────────────────────────────────────────────────
-   Utilities — extras not covered by Tailwind
-   ─────────────────────────────────────────────────────────── */
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -249,7 +233,6 @@
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
 
-  /* Animated underline (link hover) */
   .link-underline {
     @apply relative inline-block;
   }
@@ -264,9 +247,6 @@
   }
 }
 
-/* ───────────────────────────────────────────────────────────
-   Skeleton loader (shimmer)
-   ─────────────────────────────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
@@ -278,7 +258,6 @@
   border-radius: 12px;
 }
 
-/* Reduced motion — respect user preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

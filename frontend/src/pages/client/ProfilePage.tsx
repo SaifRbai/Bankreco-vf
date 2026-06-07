@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
 import { User, Edit2, X, Check, ClipboardList } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import { useToastStore } from '../../components/Toast'
@@ -49,6 +50,7 @@ const riskColors: Record<string, string> = {
 }
 
 function CompletionGauge({ pct }: { pct: number }) {
+  const { t } = useTranslation()
   const radius = 40
   const circumference = 2 * Math.PI * radius
   const offset = circumference - (pct / 100) * circumference
@@ -69,7 +71,7 @@ function CompletionGauge({ pct }: { pct: number }) {
         />
       </svg>
       <p className="text-xl font-bold text-deep-blue -mt-1">{pct}%</p>
-      <p className="text-xs text-gray-500">Complété</p>
+      <p className="text-xs text-gray-500">{t('common.completed')}</p>
     </div>
   )
 }
@@ -78,6 +80,7 @@ export default function ProfilePage() {
   const navigate = useNavigate()
   const { push } = useToastStore()
   const user = useAuthStore((s) => s.user)
+  const { t } = useTranslation()
 
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -99,7 +102,7 @@ export default function ProfilePage() {
         tolerance_risque: res.data.tolerance_risque,
       })
     } catch {
-      push('Impossible de charger le profil', 'error')
+      push(t('profile_page.error_load'), 'error')
     } finally {
       setLoading(false)
     }
@@ -113,9 +116,9 @@ export default function ProfilePage() {
       const res = await profileApi.updateMe(data as Record<string, unknown>)
       setProfile((prev) => prev ? { ...prev, ...res.data } : res.data)
       setEditing(false)
-      push('Profil mis à jour avec succès', 'success')
+      push(t('profile_page.toast_saved'), 'success')
     } catch {
-      push('Erreur lors de la sauvegarde', 'error')
+      push(t('profile_page.toast_save_err'), 'error')
     } finally {
       setSaving(false)
     }
@@ -155,19 +158,19 @@ export default function ProfilePage() {
                     {profile.segment_label}
                   </span>
                 ) : (
-                  <span className="text-sm text-gray-400">Segment non déterminé</span>
+                  <span className="text-sm text-gray-400">{t('profile_page.segment_none')}</span>
                 )}
                 <p className="text-xs text-gray-500 mt-2">
                   {profile?.completion_pct === 100
-                    ? 'Profil complet — vos recommandations sont optimisées.'
-                    : 'Complétez votre profil pour des recommandations plus précises.'}
+                    ? t('profile_page.profile_complete')
+                    : t('profile_page.profile_incomplete')}
                 </p>
                 {(profile?.completion_pct ?? 0) < 100 && (
                   <button
                     onClick={() => navigate('/client/questionnaire')}
                     className="mt-2 text-xs font-semibold text-primary hover:underline flex items-center gap-1"
                   >
-                    <ClipboardList size={12} /> Compléter via le questionnaire
+                    <ClipboardList size={12} /> {t('profile_page.btn_questionnaire')}
                   </button>
                 )}
               </div>
@@ -178,15 +181,15 @@ export default function ProfilePage() {
           <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
             <div className="flex items-center gap-2 mb-4">
               <User size={16} className="text-deep-blue" />
-              <h2 className="text-base font-bold text-deep-blue">Informations personnelles</h2>
+              <h2 className="text-base font-bold text-deep-blue">{t('profile_page.section_personal')}</h2>
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <InfoRow label="Nom d'utilisateur" value={user?.username} />
-              <InfoRow label="Date de naissance" value={profile?.date_naissance ?? '—'} />
-              <InfoRow label="Situation familiale" value={profile?.situation_familiale ? translateSituationFamiliale(profile.situation_familiale) : '—'} />
-              <InfoRow label="Situation professionnelle" value={profile?.situation_pro ? translateSituationPro(profile.situation_pro) : '—'} />
-              <InfoRow label="Nombre d'enfants" value={profile?.nb_enfants?.toString() ?? '0'} />
-              <InfoRow label="Revenus nets" value={profile?.revenus_net ? formatDT(profile.revenus_net) : '—'} />
+              <InfoRow label={t('profile_page.username')} value={user?.username} />
+              <InfoRow label={t('profile_page.dob')} value={profile?.date_naissance ?? '—'} />
+              <InfoRow label={t('profile_page.family_status')} value={profile?.situation_familiale ? translateSituationFamiliale(profile.situation_familiale) : '—'} />
+              <InfoRow label={t('profile_page.job_status')} value={profile?.situation_pro ? translateSituationPro(profile.situation_pro) : '—'} />
+              <InfoRow label={t('profile_page.children')} value={profile?.nb_enfants?.toString() ?? '0'} />
+              <InfoRow label={t('profile_page.income')} value={profile?.revenus_net ? formatDT(profile.revenus_net) : '—'} />
             </div>
           </div>
 
@@ -194,14 +197,14 @@ export default function ProfilePage() {
           <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-deep-blue">Profil financier</h2>
+                <h2 className="text-base font-bold text-deep-blue">{t('profile_page.section_financial')}</h2>
               </div>
               {!editing && (
                 <button
                   onClick={() => setEditing(true)}
                   className="flex items-center gap-1.5 text-xs font-semibold text-deep-blue border border-deep-blue px-3 py-1.5 rounded-lg hover:bg-deep-blue hover:text-white transition-colors"
                 >
-                  <Edit2 size={12} /> Modifier
+                  <Edit2 size={12} /> {t('profile_page.btn_edit')}
                 </button>
               )}
             </div>
@@ -218,22 +221,22 @@ export default function ProfilePage() {
                 >
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="form-label">Capacité d'épargne (DT)</label>
+                      <label className="form-label">{t('profile_page.field_savings')}</label>
                       <input type="number" min={0} {...register('capacite_epargne')} className="form-input" />
                       {errors.capacite_epargne && <p className="form-error">{errors.capacite_epargne.message}</p>}
                     </div>
                     <div>
-                      <label className="form-label">Charges mensuelles (DT)</label>
+                      <label className="form-label">{t('profile_page.field_charges')}</label>
                       <input type="number" min={0} {...register('charges_mensuelles')} className="form-input" />
                       {errors.charges_mensuelles && <p className="form-error">{errors.charges_mensuelles.message}</p>}
                     </div>
                   </div>
                   <div>
-                    <label className="form-label">Tolérance au risque</label>
+                    <label className="form-label">{t('profile_page.field_risk')}</label>
                     <select {...register('tolerance_risque')} className="form-input">
-                      <option value="low">Faible — Je préfère la sécurité</option>
-                      <option value="medium">Moyen — Équilibre rendement/sécurité</option>
-                      <option value="high">Élevé — Je cherche la performance</option>
+                      <option value="low">{t('profile_page.risk_low')}</option>
+                      <option value="medium">{t('profile_page.risk_medium')}</option>
+                      <option value="high">{t('profile_page.risk_high')}</option>
                     </select>
                   </div>
                   <div className="flex gap-3 pt-2">
@@ -242,24 +245,24 @@ export default function ProfilePage() {
                       onClick={() => { setEditing(false); reset() }}
                       className="flex items-center gap-1 px-4 py-2 rounded-xl border border-modern-gray text-gray-600 hover:bg-surface text-sm"
                     >
-                      <X size={14} /> Annuler
+                      <X size={14} /> {t('profile_page.btn_cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={saving}
                       className="flex items-center gap-1 btn-primary px-5 py-2 text-sm disabled:opacity-60"
                     >
-                      <Check size={14} /> {saving ? 'Sauvegarde...' : 'Sauvegarder'}
+                      <Check size={14} /> {saving ? t('common.loading') : t('profile_page.btn_save')}
                     </button>
                   </div>
                 </motion.form>
               ) : (
                 <motion.div key="view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <div className="grid grid-cols-2 gap-4 text-sm">
-                    <InfoRow label="Capacité d'épargne" value={profile?.capacite_epargne ? formatDT(profile.capacite_epargne) : '—'} />
-                    <InfoRow label="Charges mensuelles" value={profile?.charges_mensuelles ? formatDT(profile.charges_mensuelles) : '—'} />
+                    <InfoRow label={t('profile_page.savings_label')} value={profile?.capacite_epargne ? formatDT(profile.capacite_epargne) : '—'} />
+                    <InfoRow label={t('profile_page.charges_label')} value={profile?.charges_mensuelles ? formatDT(profile.charges_mensuelles) : '—'} />
                     <div>
-                      <p className="text-xs text-gray-500 mb-1">Tolérance au risque</p>
+                      <p className="text-xs text-gray-500 mb-1">{t('profile_page.field_risk')}</p>
                       {profile?.tolerance_risque ? (
                         <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium ${riskColors[profile.tolerance_risque]}`}>
                           {translateToleranceRisque(profile.tolerance_risque)}
@@ -275,17 +278,17 @@ export default function ProfilePage() {
           {/* Section 3 — Préférences */}
           <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-deep-blue">Préférences</h2>
+              <h2 className="text-base font-bold text-deep-blue">{t('profile_page.section_prefs')}</h2>
               <button
                 onClick={() => navigate('/client/questionnaire')}
                 className="flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-deep-blue"
               >
-                <ClipboardList size={13} /> Mettre à jour via questionnaire
+                <ClipboardList size={13} /> {t('profile_page.btn_update_questionnaire')}
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <p className="text-xs text-gray-500 mb-2">Produits détenus</p>
+                <p className="text-xs text-gray-500 mb-2">{t('profile_page.products_held')}</p>
                 <div className="flex flex-wrap gap-2">
                   {profile?.produits_detenus?.length ? (
                     profile.produits_detenus.map((p) => (
@@ -293,11 +296,11 @@ export default function ProfilePage() {
                         {translateProductType(p) || p}
                       </span>
                     ))
-                  ) : <span className="text-sm text-gray-400">Aucun</span>}
+                  ) : <span className="text-sm text-gray-400">{t('common.none')}</span>}
                 </div>
               </div>
               <div>
-                <p className="text-xs text-gray-500 mb-2">Projets</p>
+                <p className="text-xs text-gray-500 mb-2">{t('profile_page.projects')}</p>
                 <div className="flex flex-wrap gap-2">
                   {profile?.projets?.length ? (
                     profile.projets.map((p) => (
@@ -305,11 +308,11 @@ export default function ProfilePage() {
                         {p.replace(/_/g, ' ')}
                       </span>
                     ))
-                  ) : <span className="text-sm text-gray-400">Aucun</span>}
+                  ) : <span className="text-sm text-gray-400">{t('common.none')}</span>}
                 </div>
               </div>
               <div>
-                <p className="text-xs text-gray-500 mb-2">Priorités</p>
+                <p className="text-xs text-gray-500 mb-2">{t('profile_page.priorities')}</p>
                 {profile?.priorites?.length ? (
                   <ol className="space-y-1">
                     {profile.priorites.map((p, i) => (
@@ -321,7 +324,7 @@ export default function ProfilePage() {
                       </li>
                     ))}
                   </ol>
-                ) : <span className="text-sm text-gray-400">Aucune</span>}
+                ) : <span className="text-sm text-gray-400">{t('common.none_f')}</span>}
               </div>
             </div>
           </div>

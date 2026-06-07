@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Shield } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import { useToastStore } from '../../components/Toast'
@@ -23,26 +24,15 @@ interface PaginatedLogs {
   results: AuditLog[]
 }
 
-const ACTION_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  create_user:    { label: 'Créer utilisateur',  color: 'text-green-700',  bg: 'bg-green-500'  },
-  delete_user:    { label: 'Supprimer',           color: 'text-red-700',    bg: 'bg-red-500'    },
-  toggle_active:  { label: 'Toggle statut',       color: 'text-amber-700',  bg: 'bg-amber-500'  },
-  change_role:    { label: 'Changer rôle',        color: 'text-blue-700',   bg: 'bg-blue-500'   },
-  create_product: { label: 'Créer produit',       color: 'text-green-700',  bg: 'bg-green-500'  },
-  update_product: { label: 'Modifier produit',    color: 'text-purple-700', bg: 'bg-purple-500' },
-  delete_product: { label: 'Supprimer produit',   color: 'text-red-700',    bg: 'bg-red-500'    },
+const ACTION_CONFIG: Record<string, { color: string; bg: string }> = {
+  create_user:    { color: 'text-green-700',  bg: 'bg-green-500'  },
+  delete_user:    { color: 'text-red-700',    bg: 'bg-red-500'    },
+  toggle_active:  { color: 'text-amber-700',  bg: 'bg-amber-500'  },
+  change_role:    { color: 'text-blue-700',   bg: 'bg-blue-500'   },
+  create_product: { color: 'text-green-700',  bg: 'bg-green-500'  },
+  update_product: { color: 'text-purple-700', bg: 'bg-purple-500' },
+  delete_product: { color: 'text-red-700',    bg: 'bg-red-500'    },
 }
-
-const ACTION_OPTIONS = [
-  { value: '',               label: 'Toutes les actions' },
-  { value: 'create_user',    label: 'Créer utilisateur'  },
-  { value: 'delete_user',    label: 'Supprimer utilisateur' },
-  { value: 'toggle_active',  label: 'Toggle statut'      },
-  { value: 'change_role',    label: 'Changer rôle'       },
-  { value: 'create_product', label: 'Créer produit'      },
-  { value: 'update_product', label: 'Modifier produit'   },
-  { value: 'delete_product', label: 'Supprimer produit'  },
-]
 
 function formatTunis(iso: string): string {
   return new Intl.DateTimeFormat('fr-TN', {
@@ -56,12 +46,25 @@ function formatTunis(iso: string): string {
 }
 
 function ActionBadge({ action }: { action: string }) {
+  const { t } = useTranslation()
   const cfg = ACTION_CONFIG[action]
-  if (!cfg) return <span className="text-xs font-medium text-gray-500">{action}</span>
+
+  const ACTION_LABELS: Record<string, string> = {
+    create_user:    t('audit_page.action_create_user'),
+    delete_user:    t('audit_page.action_delete_user'),
+    toggle_active:  t('audit_page.action_toggle'),
+    change_role:    t('audit_page.action_change_role'),
+    create_product: t('audit_page.action_create_product'),
+    update_product: t('audit_page.action_update_product'),
+    delete_product: t('audit_page.action_delete_product'),
+  }
+
+  const label = ACTION_LABELS[action]
+  if (!cfg || !label) return <span className="text-xs font-medium text-gray-500">{action}</span>
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-opacity-10 ${cfg.color}`}
       style={{ backgroundColor: `${cfg.bg}18` }}>
-      {cfg.label}
+      {label}
     </span>
   )
 }
@@ -90,6 +93,7 @@ function SkeletonEntry() {
 }
 
 export default function AuditLogsPage() {
+  const { t } = useTranslation()
   const { push } = useToastStore()
   const [searchParams, setSearchParams] = useSearchParams()
   const actionFilter = searchParams.get('action') ?? ''
@@ -97,6 +101,17 @@ export default function AuditLogsPage() {
 
   const [data, setData] = useState<PaginatedLogs | null>(null)
   const [loading, setLoading] = useState(true)
+
+  const ACTION_OPTIONS = [
+    { value: '',               label: t('audit_page.filter_all') },
+    { value: 'create_user',    label: t('audit_page.action_create_user') },
+    { value: 'delete_user',    label: t('audit_page.action_delete_user') },
+    { value: 'toggle_active',  label: t('audit_page.action_toggle') },
+    { value: 'change_role',    label: t('audit_page.action_change_role') },
+    { value: 'create_product', label: t('audit_page.action_create_product') },
+    { value: 'update_product', label: t('audit_page.action_update_product') },
+    { value: 'delete_product', label: t('audit_page.action_delete_product') },
+  ]
 
   async function fetchLogs() {
     setLoading(true)
@@ -106,7 +121,7 @@ export default function AuditLogsPage() {
       const res = await adminApi.getAuditLogs(params)
       setData(res.data)
     } catch {
-      push('Impossible de charger les journaux', 'error')
+      push(t('audit_page.toast_load_err'), 'error')
     } finally {
       setLoading(false)
     }
@@ -134,9 +149,13 @@ export default function AuditLogsPage() {
                 <Shield size={20} className="text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-deep-blue">Journal d'Audit</h1>
+                <h1 className="text-xl font-bold text-deep-blue">{t('audit_page.title')}</h1>
                 {!loading && data && (
-                  <p className="text-sm text-gray-500">{data.count} entrée{data.count !== 1 ? 's' : ''} au total</p>
+                  <p className="text-sm text-gray-500">
+                    {data.count === 1
+                      ? t('audit_page.count_one', { count: data.count })
+                      : t('audit_page.count_other', { count: data.count })}
+                  </p>
                 )}
               </div>
             </div>
@@ -167,7 +186,7 @@ export default function AuditLogsPage() {
             ) : !data?.results.length ? (
               <div className="py-12 text-center">
                 <Shield size={36} className="text-modern-gray mx-auto mb-3" />
-                <p className="text-gray-400 text-sm">Aucune entrée dans le journal.</p>
+                <p className="text-gray-400 text-sm">{t('audit_page.no_entries')}</p>
               </div>
             ) : (
               <div className="relative">
@@ -221,8 +240,7 @@ export default function AuditLogsPage() {
           {!loading && data && data.count > 20 && (
             <div className="flex items-center justify-between px-1">
               <p className="text-xs text-gray-500">
-                Page <span className="font-semibold text-deep-blue">{page}</span> sur{' '}
-                <span className="font-semibold text-deep-blue">{totalPages}</span>
+                {t('common.page_of', { page, total: totalPages })}
               </p>
               <div className="flex gap-2">
                 <button
@@ -230,14 +248,14 @@ export default function AuditLogsPage() {
                   onClick={() => goPage(page - 1)}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-modern-gray bg-white text-xs font-medium text-gray-600 hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <ChevronLeft size={14} /> Précédent
+                  <ChevronLeft size={14} /> {t('common.previous')}
                 </button>
                 <button
                   disabled={!data.next}
                   onClick={() => goPage(page + 1)}
                   className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-modern-gray bg-white text-xs font-medium text-gray-600 hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  Suivant <ChevronRight size={14} />
+                  {t('common.next')} <ChevronRight size={14} />
                 </button>
               </div>
             </div>

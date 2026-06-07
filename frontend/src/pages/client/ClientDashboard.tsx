@@ -5,6 +5,7 @@ import {
   User, Star, CheckCircle, XCircle, ClipboardList, Package, TrendingUp,
   Wallet, Target, ArrowRight, Sparkles, ShieldCheck,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import ScoreBar from '../../components/ScoreBar'
@@ -71,6 +72,7 @@ export default function ClientDashboard() {
   const navigate = useNavigate()
   const { push } = useToastStore()
   const { user } = useAuthStore()
+  const { t } = useTranslation()
 
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [recommendations, setRecommendations] = useState<RecommendationData[]>([])
@@ -90,7 +92,7 @@ export default function ClientDashboard() {
       const all: RecommendationData[] = recoRes.data.results ?? recoRes.data
       setRecommendations(all.slice(0, 3))
     } catch {
-      setError('Impossible de charger les données. Veuillez réessayer.')
+      setError(t('client_dashboard.error_load'))
     } finally {
       setLoading(false)
     }
@@ -104,17 +106,17 @@ export default function ClientDashboard() {
       setRecommendations((prev) =>
         prev.map((r) => r.id === id ? { ...r, statut: action === 'accept' ? 'accepted' : 'rejected' } : r)
       )
-      push(action === 'accept' ? 'Recommandation acceptée' : 'Recommandation refusée', action === 'accept' ? 'success' : 'info')
+      push(action === 'accept' ? t('client_dashboard.toast_accepted') : t('client_dashboard.toast_rejected'), action === 'accept' ? 'success' : 'info')
     } catch {
-      push('Erreur lors de la mise à jour', 'error')
+      push(t('client_dashboard.toast_error'), 'error')
     }
   }
 
   const greeting = (() => {
     const h = new Date().getHours()
-    if (h < 12) return 'Bonjour'
-    if (h < 18) return 'Bon après-midi'
-    return 'Bonsoir'
+    if (h < 12) return t('client_dashboard.greeting_morning')
+    if (h < 18) return t('client_dashboard.greeting_afternoon')
+    return t('client_dashboard.greeting_evening')
   })()
 
   const acceptedCount = recommendations.filter((r) => r.statut === 'accepted').length
@@ -124,8 +126,8 @@ export default function ClientDashboard() {
       <PageTransition>
         <ConfirmDialog
           open={confirmReject !== null}
-          title="Refuser cette recommandation ?"
-          message="Cette action indique que ce produit ne vous intéresse pas. Vous pourrez toujours explorer le catalogue."
+          title={t('client_dashboard.confirm_reject_title')}
+          message={t('client_dashboard.confirm_reject_msg')}
           onConfirm={() => { if (confirmReject !== null) { handleFeedback(confirmReject, 'reject'); setConfirmReject(null) } }}
           onCancel={() => setConfirmReject(null)}
         />
@@ -135,7 +137,7 @@ export default function ClientDashboard() {
           {/* ═══════════════════════════════ HERO */}
           <motion.section
             variants={fadeUp}
-            className="relative overflow-hidden rounded-3xl bg-gradient-deep text-white shadow-premium"
+            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-900 via-amber-800 to-stone-900 text-white shadow-premium"
           >
             {/* Decorative grid */}
             <div
@@ -167,35 +169,34 @@ export default function ClientDashboard() {
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm">
                   <Sparkles size={12} className="text-gold-light" />
                   <span className="text-[10px] uppercase tracking-[0.18em] font-semibold text-white/85">
-                    Espace client BH BANK
+                    {t('client_dashboard.client_space')}
                   </span>
                 </span>
 
                 <h1 className="mt-4 text-3xl lg:text-4xl font-display font-extrabold tracking-tight text-balance">
                   {greeting},{' '}
                   <span className="bg-gradient-to-r from-primary-300 via-primary to-gold bg-clip-text text-transparent">
-                    {user?.username ?? 'cher client'}
+                    {user?.username ?? t('client_dashboard.dear_client')}
                   </span>
                 </h1>
                 <p className="mt-2 text-white/65 max-w-md text-pretty">
-                  Voici un aperçu de votre profil et de vos recommandations personnalisées
-                  générées par notre intelligence artificielle.
+                  {t('client_dashboard.subtitle')}
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button
                     onClick={() => navigate('/client/questionnaire')}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-deep-blue font-semibold text-sm hover:bg-primary hover:text-white transition-all duration-300 shadow-soft-lift hover:shadow-glow-red hover:-translate-y-0.5"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-amber-800 font-semibold text-sm hover:bg-primary hover:text-white transition-all duration-300 shadow-soft-lift hover:shadow-glow-red hover:-translate-y-0.5"
                   >
                     <ClipboardList size={16} />
-                    Compléter mon profil
+                    {t('client_dashboard.btn_complete_profile')}
                   </button>
                   <button
                     onClick={() => navigate('/client/profile')}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 text-white border border-white/20 backdrop-blur-sm font-semibold text-sm hover:bg-white/15 transition-all"
                   >
                     <User size={16} />
-                    Mon profil
+                    {t('client_dashboard.btn_my_profile')}
                   </button>
                 </div>
               </div>
@@ -210,17 +211,17 @@ export default function ClientDashboard() {
                 >
                   <div className="flex items-center gap-2 text-gold-light text-[10px] uppercase tracking-[0.18em] font-bold">
                     <ShieldCheck size={12} />
-                    Votre segment IA
+                    {t('client_dashboard.segment_ia')}
                   </div>
                   <p className="mt-2 text-2xl font-display font-extrabold tracking-tight text-balance">
                     {profile.segment_label}
                   </p>
                   <p className="mt-1 text-white/65 text-sm">
-                    Profil analysé par K-Means sur 6 clusters
+                    {t('client_dashboard.segment_analyzed')}
                   </p>
                   <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
                     <div>
-                      <p className="text-[10px] uppercase tracking-widest text-white/45">Complétion</p>
+                      <p className="text-[10px] uppercase tracking-widest text-white/45">{t('client_dashboard.completion')}</p>
                       <p className="text-xl font-display font-extrabold tabular-nums">{profile.completion_pct ?? 0}%</p>
                     </div>
                     <div className="w-20 h-20 relative">
@@ -256,26 +257,26 @@ export default function ClientDashboard() {
           ) : error ? (
             <div className="bg-primary-50 border border-primary-200 rounded-2xl p-6 text-center">
               <p className="text-primary-700 font-medium mb-3">{error}</p>
-              <button onClick={fetchData} className="btn-primary px-4 py-2 text-sm">Réessayer</button>
+              <button onClick={fetchData} className="btn-primary px-4 py-2 text-sm">{t('common.retry')}</button>
             </div>
           ) : (
             <>
               <motion.div variants={fadeUp} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <KpiTile
-                  icon={Wallet} accent="blue" label="Épargne mensuelle"
+                  icon={Wallet} accent="blue" label={t('client_dashboard.kpi_savings')}
                   value={profile?.capacite_epargne ? formatDT(profile.capacite_epargne) : '—'}
                 />
                 <KpiTile
-                  icon={TrendingUp} accent="red" label="Charges mensuelles"
+                  icon={TrendingUp} accent="red" label={t('client_dashboard.kpi_charges')}
                   value={profile?.charges_mensuelles ? formatDT(profile.charges_mensuelles) : '—'}
                 />
                 <KpiTile
-                  icon={Star} accent="gold" label="Recommandations"
+                  icon={Star} accent="gold" label={t('client_dashboard.kpi_recos')}
                   value={`${recommendations.length}`}
-                  hint={`${acceptedCount} acceptée${acceptedCount > 1 ? 's' : ''}`}
+                  hint={t('client_dashboard.accepted_one', { count: acceptedCount })}
                 />
                 <KpiTile
-                  icon={Target} accent="blue" label="Tolérance au risque"
+                  icon={Target} accent="blue" label={t('client_dashboard.kpi_risk')}
                   value={profile?.tolerance_risque ? translateToleranceRisque(profile.tolerance_risque) : '—'}
                 />
               </motion.div>
@@ -284,19 +285,19 @@ export default function ClientDashboard() {
               <motion.section variants={fadeUp} id="recommendations">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h2 className="text-xl font-display font-extrabold text-deep-blue tracking-tight flex items-center gap-2">
+                    <h2 className="text-xl font-display font-extrabold text-amber-800 tracking-tight flex items-center gap-2">
                       <span className="w-1 h-6 rounded-full bg-gradient-to-b from-primary to-primary-dark" />
-                      Vos recommandations
+                      {t('client_dashboard.section_recos')}
                     </h2>
                     <p className="text-sm text-slate-500 mt-0.5 ml-3">
-                      Sélectionnées par notre IA en fonction de votre profil
+                      {t('client_dashboard.recos_subtitle')}
                     </p>
                   </div>
                   <button
                     onClick={() => navigate('/client/products/1')}
-                    className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-deep-blue hover:text-primary transition-colors link-underline"
+                    className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:text-primary transition-colors link-underline"
                   >
-                    Voir le catalogue
+                    {t('client_dashboard.see_catalog')}
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -306,14 +307,14 @@ export default function ClientDashboard() {
                     <div className="w-16 h-16 mx-auto rounded-2xl bg-primary-50 flex items-center justify-center mb-4">
                       <Sparkles size={28} className="text-primary" />
                     </div>
-                    <p className="text-deep-blue font-display font-bold text-lg mb-1">
-                      Aucune recommandation pour l'instant
+                    <p className="text-amber-800 font-display font-bold text-lg mb-1">
+                      {t('client_dashboard.no_reco_title')}
                     </p>
                     <p className="text-slate-500 mb-5 text-sm">
-                      Complétez votre questionnaire pour découvrir les produits qui vous correspondent.
+                      {t('client_dashboard.no_reco_subtitle')}
                     </p>
                     <button onClick={() => navigate('/client/questionnaire')} className="btn-primary px-6 py-3">
-                      Démarrer le questionnaire
+                      {t('client_dashboard.btn_start_questionnaire')}
                       <ArrowRight size={16} />
                     </button>
                   </div>
@@ -328,20 +329,20 @@ export default function ClientDashboard() {
                         className="group relative bg-white rounded-2xl border border-slate-100 shadow-soft-lift overflow-hidden hover:shadow-card-hover transition-shadow duration-300"
                       >
                         {/* Top gradient bar */}
-                        <div className="h-1 w-full bg-gradient-to-r from-primary via-primary-dark to-deep-blue" />
+                        <div className="h-1 w-full bg-gradient-to-r from-primary via-primary-dark to-amber-800" />
 
                         {/* Header */}
                         <div className="p-5 pb-3 flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 mb-1.5">
-                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-deep-blue text-white text-[10px] font-bold tabular-nums">
+                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-amber-800 text-white text-[10px] font-bold tabular-nums">
                                 {idx + 1}
                               </span>
                               <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500 font-bold">
                                 {translateProductType(reco.product.type)}
                               </p>
                             </div>
-                            <h3 className="font-display font-extrabold text-deep-blue text-base leading-tight">
+                            <h3 className="font-display font-extrabold text-amber-800 text-base leading-tight">
                               {reco.product.nom}
                             </h3>
                           </div>
@@ -351,7 +352,7 @@ export default function ClientDashboard() {
                         {/* Score */}
                         <div className="px-5 pb-3">
                           <div className="flex items-center justify-between text-xs text-slate-500 mb-1.5">
-                            <span className="font-medium">Score de pertinence IA</span>
+                            <span className="font-medium">{t('client_dashboard.relevance_score')}</span>
                             <span className="font-bold text-primary tabular-nums">
                               {Math.round(reco.score_relevance * 100)}%
                             </span>
@@ -376,21 +377,21 @@ export default function ClientDashboard() {
                                 onClick={() => handleFeedback(reco.id, 'accept')}
                                 className="flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-500 text-emerald-700 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all duration-200 border border-emerald-200 hover:border-emerald-500"
                               >
-                                <CheckCircle size={13} /> Accepter
+                                <CheckCircle size={13} /> {t('client_dashboard.btn_accept')}
                               </button>
                               <button
                                 onClick={() => setConfirmReject(reco.id)}
                                 className="flex items-center justify-center gap-1.5 bg-primary-50 hover:bg-primary text-primary-700 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all duration-200 border border-primary-200 hover:border-primary"
                               >
-                                <XCircle size={13} /> Refuser
+                                <XCircle size={13} /> {t('client_dashboard.btn_reject')}
                               </button>
                             </div>
                           )}
                           <button
                             onClick={() => navigate(`/client/products/${reco.product.id}`)}
-                            className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-deep-blue hover:text-primary py-1.5 transition-colors group/btn"
+                            className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-amber-800 hover:text-primary py-1.5 transition-colors group/btn"
                           >
-                            Voir le produit
+                            {t('client_dashboard.btn_see_product')}
                             <ArrowRight size={13} className="group-hover/btn:translate-x-0.5 transition-transform" />
                           </button>
                         </div>
@@ -409,33 +410,33 @@ export default function ClientDashboard() {
                 {/* Profile snapshot */}
                 <motion.div variants={fadeUp} className="lg:col-span-2 card-accent">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-base font-display font-extrabold text-deep-blue flex items-center gap-2">
+                    <h2 className="text-base font-display font-extrabold text-amber-800 flex items-center gap-2">
                       <User size={18} className="text-primary" />
-                      Mon profil financier
+                      {t('client_dashboard.profile_title')}
                     </h2>
                     <button
                       onClick={() => navigate('/client/profile')}
-                      className="text-xs font-semibold text-deep-blue hover:text-primary link-underline"
+                      className="text-xs font-semibold text-amber-800 hover:text-primary link-underline"
                     >
-                      Modifier
+                      {t('client_dashboard.btn_edit')}
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
                     <SnapshotItem
-                      label="Segment IA"
+                      label={t('client_dashboard.segment_ia_label')}
                       value={profile?.segment_label ? (
-                        <span className="pill bg-gradient-to-r from-deep-blue to-deep-blue-dark text-white">
+                        <span className="pill bg-gradient-to-r from-amber-800 to-amber-900 text-white">
                           <ShieldCheck size={11} /> {profile.segment_label}
                         </span>
-                      ) : <span className="text-sm text-slate-400">Non déterminé</span>}
+                      ) : <span className="text-sm text-slate-400">{t('client_dashboard.not_determined')}</span>}
                     />
                     <SnapshotItem
-                      label="Tolérance au risque"
+                      label={t('client_dashboard.risk_label')}
                       value={profile?.tolerance_risque ? <RiskPill risk={profile.tolerance_risque} /> : <span className="text-sm text-slate-400">—</span>}
                     />
                     <SnapshotItem
-                      label="Capacité d'épargne"
+                      label={t('client_dashboard.savings_label')}
                       value={<p className="text-base font-display font-extrabold text-elegant-black tracking-tight">
                         {profile?.capacite_epargne ? formatDT(profile.capacite_epargne) : '—'}
                       </p>}
@@ -446,15 +447,15 @@ export default function ClientDashboard() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-[11px] uppercase font-bold tracking-[0.14em] text-slate-500">
-                        Complétion du profil
+                        {t('client_dashboard.profile_completion')}
                       </p>
-                      <span className="text-sm font-extrabold text-deep-blue tabular-nums">
+                      <span className="text-sm font-extrabold text-amber-800 tabular-nums">
                         {profile?.completion_pct ?? 0}%
                       </span>
                     </div>
                     <div className="relative h-2.5 bg-slate-100 rounded-full overflow-hidden">
                       <motion.div
-                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-deep-blue via-primary to-gold rounded-full shadow-[0_0_12px_rgba(200,16,46,0.4)]"
+                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-800 via-primary to-gold rounded-full shadow-[0_0_12px_rgba(200,16,46,0.4)]"
                         initial={{ width: 0 }}
                         animate={{ width: `${profile?.completion_pct ?? 0}%` }}
                         transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
@@ -465,7 +466,7 @@ export default function ClientDashboard() {
                         onClick={() => navigate('/client/questionnaire')}
                         className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
                       >
-                        <ClipboardList size={12} /> Compléter mon profil
+                        <ClipboardList size={12} /> {t('client_dashboard.btn_complete_cta')}
                         <ArrowRight size={12} />
                       </button>
                     )}
@@ -474,21 +475,21 @@ export default function ClientDashboard() {
 
                 {/* Quick actions */}
                 <motion.div variants={fadeUp} className="card-premium">
-                  <h2 className="text-base font-display font-extrabold text-deep-blue mb-4 flex items-center gap-2">
+                  <h2 className="text-base font-display font-extrabold text-amber-800 mb-4 flex items-center gap-2">
                     <Sparkles size={18} className="text-gold" />
-                    Actions rapides
+                    {t('client_dashboard.quick_actions')}
                   </h2>
                   <div className="space-y-2">
                     <QuickAction
-                      icon={User} label="Mettre à jour mon profil"
+                      icon={User} label={t('client_dashboard.action_update_profile')}
                       onClick={() => navigate('/client/profile')} tone="blue"
                     />
                     <QuickAction
-                      icon={ClipboardList} label="Refaire le questionnaire"
+                      icon={ClipboardList} label={t('client_dashboard.action_redo_questionnaire')}
                       onClick={() => navigate('/client/questionnaire')} tone="red"
                     />
                     <QuickAction
-                      icon={Package} label="Explorer le catalogue"
+                      icon={Package} label={t('client_dashboard.action_explore_catalog')}
                       onClick={() => navigate('/client/products/1')} tone="gold"
                     />
                   </div>
@@ -515,7 +516,7 @@ function KpiTile({
 }) {
   const tones = {
     red:   { bar: 'from-primary to-primary-dark',     bg: 'bg-primary-50 text-primary',     icon: 'bg-gradient-to-br from-primary to-primary-dark' },
-    blue:  { bar: 'from-deep-blue to-deep-blue-dark', bg: 'bg-deep-blue/10 text-deep-blue', icon: 'bg-gradient-to-br from-deep-blue to-deep-blue-dark' },
+    blue:  { bar: 'from-amber-800 to-amber-900', bg: 'bg-amber-800/10 text-amber-800', icon: 'bg-gradient-to-br from-amber-800 to-amber-900' },
     gold:  { bar: 'from-gold to-gold-dark',           bg: 'bg-gold/10 text-gold-dark',      icon: 'bg-gradient-to-br from-gold to-gold-dark' },
     green: { bar: 'from-emerald-400 to-emerald-600',  bg: 'bg-emerald-50 text-emerald-700', icon: 'bg-gradient-to-br from-emerald-400 to-emerald-600' },
   }[accent]
@@ -566,7 +567,7 @@ function QuickAction({
 }) {
   const tones = {
     red:  'bg-primary-50 text-primary group-hover:bg-primary group-hover:text-white',
-    blue: 'bg-deep-blue/10 text-deep-blue group-hover:bg-deep-blue group-hover:text-white',
+    blue: 'bg-amber-800/10 text-amber-800 group-hover:bg-amber-800 group-hover:text-white',
     gold: 'bg-gold/10 text-gold-dark group-hover:bg-gold group-hover:text-white',
   }[tone]
 
@@ -579,7 +580,7 @@ function QuickAction({
         <Icon size={16} strokeWidth={2.3} />
       </span>
       <span className="text-sm font-semibold text-elegant-black flex-1">{label}</span>
-      <ArrowRight size={14} className="text-slate-400 group-hover:text-deep-blue group-hover:translate-x-0.5 transition-all" />
+      <ArrowRight size={14} className="text-slate-400 group-hover:text-amber-800 group-hover:translate-x-0.5 transition-all" />
     </button>
   )
 }

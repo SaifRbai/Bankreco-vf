@@ -6,7 +6,9 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Mail, Lock, Loader2, Eye, EyeOff, ShieldCheck, Sparkles, BarChart3, ArrowRight, Wifi,
+  CheckCircle, XCircle,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { authApi } from '../../api/auth'
 import { useAuthStore } from '../../store/authStore'
 
@@ -16,19 +18,57 @@ const schema = z.object({
 })
 type FormData = z.infer<typeof schema>
 
-const features = [
-  { icon: Sparkles,    label: 'Recommandations personnalisées par IA' },
-  { icon: BarChart3,   label: 'Analyse complète de votre profil financier' },
-  { icon: ShieldCheck, label: 'Sécurité bancaire de niveau entreprise' },
-]
-
 export default function LoginPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { login } = useAuthStore()
   const [showPwd, setShowPwd] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [locked, setLocked] = useState(false)
+
+  // Forgot password modal state
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotLoading, setForgotLoading] = useState(false)
+  const [forgotSuccess, setForgotSuccess] = useState(false)
+  const [forgotError, setForgotError] = useState('')
+
+  function openForgot() {
+    setForgotOpen(true)
+    setForgotEmail('')
+    setForgotSuccess(false)
+    setForgotError('')
+  }
+
+  function closeForgot() {
+    setForgotOpen(false)
+    setForgotSuccess(false)
+    setForgotError('')
+  }
+
+  async function handleForgotSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!forgotEmail.trim()) return
+    setForgotLoading(true)
+    setForgotError('')
+    try {
+      await authApi.forgotPassword(forgotEmail.trim())
+      setForgotSuccess(true)
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { email?: string } } }
+      const msg = e?.response?.data?.email
+      setForgotError(msg ?? t('login.forgot_error_generic'))
+    } finally {
+      setForgotLoading(false)
+    }
+  }
+
+  const features = [
+    { icon: Sparkles,    label: t('login.feature_1') },
+    { icon: BarChart3,   label: t('login.feature_2') },
+    { icon: ShieldCheck, label: t('login.feature_3') },
+  ]
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -49,7 +89,7 @@ export default function LoginPage() {
     } catch (err: unknown) {
       const e = err as { response?: { status?: number } }
       if (e?.response?.status === 403) setLocked(true)
-      else setError('Identifiants invalides. Vérifiez votre email et mot de passe.')
+      else setError(t('login.error_credentials'))
     } finally {
       setLoading(false)
     }
@@ -106,7 +146,7 @@ export default function LoginPage() {
                 BH BANK
               </p>
               <p className="text-white/50 text-[10px] uppercase tracking-[0.22em] mt-1">
-                Banque ·BH · Tunisie
+                {t('login.bank_subtitle')}
               </p>
             </div>
           </motion.div>
@@ -116,7 +156,7 @@ export default function LoginPage() {
             rel="noopener noreferrer"
             className="text-white/60 hover:text-white text-xs font-medium link-underline"
           >
-            bhbank.tn ↗
+            {t('login.bank_link')}
           </a>
         </div>
 
@@ -134,13 +174,13 @@ export default function LoginPage() {
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
               </span>
               <span className="text-[11px] uppercase tracking-[0.18em] text-white/85 font-semibold">
-                Espace personnel sécurisé
+                {t('login.hero_badge')}
               </span>
             </span>
             <h1 className="mt-6 text-5xl xl:text-6xl font-display font-extrabold text-white leading-[1.04] text-balance">
-              Votre conseiller<br />
-              bancaire <span className="relative inline-block">
-                <span className="bg-gradient-to-r from-primary-300 via-primary to-gold bg-clip-text text-transparent">intelligent</span>
+              {t('login.hero_title_1')}<br />
+              {t('login.hero_title_2')} <span className="relative inline-block">
+                <span className="bg-gradient-to-r from-primary-300 via-primary to-gold bg-clip-text text-transparent">{t('login.hero_title_highlight')}</span>
                 <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 200 8" preserveAspectRatio="none">
                   <motion.path
                     d="M2 5 Q 50 1 100 5 T 198 5"
@@ -159,8 +199,7 @@ export default function LoginPage() {
               </span>
             </h1>
             <p className="mt-6 text-white/70 text-lg leading-relaxed max-w-md text-pretty">
-              Découvrez les produits BH Bank qui correspondent vraiment à votre profil
-              grâce à notre moteur de recommandation alimenté par l'IA.
+              {t('login.hero_subtitle')}
             </p>
 
             <ul className="mt-10 space-y-3.5">
@@ -188,9 +227,9 @@ export default function LoginPage() {
               className="mt-12 grid grid-cols-3 gap-6 max-w-md pt-6 border-t border-white/10"
             >
               {[
-                { v: '20+', l: 'produits' },
-                { v: '6',   l: 'segments IA' },
-                { v: '99%', l: 'satisfaction' },
+                { v: '20+', l: t('login.stat_products') },
+                { v: '6',   l: t('login.stat_segments') },
+                { v: '99%', l: t('login.stat_satisfaction') },
               ].map((s) => (
                 <div key={s.l}>
                   <p className="text-3xl font-display font-extrabold text-white tracking-tight">{s.v}</p>
@@ -249,11 +288,11 @@ export default function LoginPage() {
             {/* Footer */}
             <div className="relative z-10 mt-3 flex items-end justify-between">
               <div>
-                <p className="text-[9px] uppercase tracking-widest text-white/50">Titulaire</p>
+                <p className="text-[9px] uppercase tracking-widest text-white/50">{t('login.card_holder')}</p>
                 <p className="text-white text-sm font-bold tracking-wide">YASSINE A.</p>
               </div>
               <div className="text-right">
-                <p className="text-[9px] uppercase tracking-widest text-white/50">Expire</p>
+                <p className="text-[9px] uppercase tracking-widest text-white/50">{t('login.card_expires')}</p>
                 <p className="text-white text-sm font-bold tracking-wide">12/29</p>
               </div>
               <p className="font-display font-extrabold italic text-white/90 text-lg tracking-tight">
@@ -291,24 +330,24 @@ export default function LoginPage() {
               </span>
             </div>
             <p className="text-slate-500 text-xs uppercase tracking-[0.22em] mt-1">
-              Espace personnel
+              {t('login.personal_space')}
             </p>
           </div>
 
           <div className="glass rounded-3xl p-8 sm:p-10 relative overflow-hidden">
             {/* Corner accents */}
             <div className="absolute -top-16 -right-16 w-44 h-44 rounded-full opacity-20"
-                 style={{ background: 'radial-gradient(circle, #C8102E 0%, transparent 70%)' }} />
+                 style={{ background: 'radial-gradient(circle, #E3001B 0%, transparent 70%)' }} />
             <div className="absolute -bottom-20 -left-12 w-40 h-40 rounded-full opacity-15"
-                 style={{ background: 'radial-gradient(circle, #C9A24B 0%, transparent 70%)' }} />
+                 style={{ background: 'radial-gradient(circle, #D97706 0%, transparent 70%)' }} />
 
             <div className="relative mb-7">
               <h2 className="text-3xl font-display font-extrabold text-deep-blue tracking-tight">
-                Bon retour 👋
+                {t('login.form_title')}
               </h2>
               <div className="divider-brand mt-3" />
               <p className="text-slate-500 text-sm mt-3 leading-relaxed">
-                Connectez-vous pour accéder à vos recommandations personnalisées.
+                {t('login.form_subtitle')}
               </p>
             </div>
 
@@ -319,14 +358,14 @@ export default function LoginPage() {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.2 }}
               >
-                <label className="form-label">Adresse email</label>
+                <label className="form-label">{t('login.email_label')}</label>
                 <div className="input-icon-left">
                   <Mail size={18} />
                   <input
                     {...register('email')}
                     type="email"
                     className="input-field"
-                    placeholder="votre@email.com"
+                    placeholder={t('login.email_placeholder')}
                     autoComplete="email"
                   />
                 </div>
@@ -340,10 +379,14 @@ export default function LoginPage() {
                 transition={{ delay: 0.28 }}
               >
                 <div className="flex items-center justify-between">
-                  <label className="form-label">Mot de passe</label>
-                  <a href="#" className="text-[11px] text-primary font-semibold hover:underline">
-                    Oublié ?
-                  </a>
+                  <label className="form-label">{t('login.password_label')}</label>
+                  <button
+                    type="button"
+                    onClick={openForgot}
+                    className="text-[11px] text-primary font-semibold hover:underline focus:outline-none"
+                  >
+                    {t('login.forgot_password')}
+                  </button>
                 </div>
                 <div className="input-icon-left">
                   <Lock size={18} />
@@ -358,7 +401,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setShowPwd(!showPwd)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-deep-blue p-1.5 rounded-md transition-colors"
-                    aria-label={showPwd ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    aria-label={showPwd ? t('login.hide_password') : t('login.show_password')}
                   >
                     {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -391,20 +434,20 @@ export default function LoginPage() {
                 {loading ? (
                   <>
                     <Loader2 size={18} className="animate-spin" />
-                    Connexion en cours…
+                    {t('login.submitting')}
                   </>
                 ) : (
                   <>
-                    Se connecter
+                    {t('login.submit')}
                     <ArrowRight size={18} />
                   </>
                 )}
               </motion.button>
 
               <p className="text-center text-xs text-slate-500 pt-2">
-                Problème de connexion ?{' '}
+                {t('login.support')}{' '}
                 <a href="#" className="text-deep-blue font-semibold hover:text-primary link-underline">
-                  Contacter le support
+                  {t('login.support_link')}
                 </a>
               </p>
             </form>
@@ -430,14 +473,126 @@ export default function LoginPage() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-primary-50 flex items-center justify-center mb-5">
                 <Lock size={28} className="text-primary" />
               </div>
-              <h3 className="text-xl font-display font-bold text-deep-blue mb-2">Compte bloqué</h3>
+              <h3 className="text-xl font-display font-bold text-deep-blue mb-2">{t('login.locked_title')}</h3>
               <p className="text-slate-500 text-sm mb-6 leading-relaxed">
-                Trop de tentatives échouées. Pour votre sécurité, votre compte a été
-                temporairement verrouillé. Veuillez contacter votre administrateur BH BANK.
+                {t('login.locked_message')}
               </p>
               <button onClick={() => setLocked(false)} className="btn-primary w-full">
-                J'ai compris
+                {t('login.locked_ok')}
               </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Forgot password modal */}
+      <AnimatePresence>
+        {forgotOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-deep-blue-dark/60 backdrop-blur-md px-4"
+            onClick={(e) => { if (e.target === e.currentTarget) closeForgot() }}
+          >
+            <motion.div
+              initial={{ scale: 0.92, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.92, y: 12, opacity: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white rounded-3xl p-8 max-w-sm w-full shadow-premium relative overflow-hidden"
+            >
+              {/* decorative accent */}
+              <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full opacity-10"
+                   style={{ background: 'radial-gradient(circle, #C8102E 0%, transparent 70%)' }} />
+
+              {forgotSuccess ? (
+                <div className="text-center">
+                  <div className="w-16 h-16 mx-auto rounded-2xl bg-green-50 flex items-center justify-center mb-5">
+                    <CheckCircle size={30} className="text-green-500" />
+                  </div>
+                  <h3 className="text-xl font-display font-bold text-deep-blue mb-3">
+                    Email envoyé !
+                  </h3>
+                  <p className="text-slate-500 text-sm leading-relaxed mb-6">
+                    {t('login.forgot_success')}
+                  </p>
+                  <button onClick={closeForgot} className="btn-primary w-full">
+                    {t('login.locked_ok')}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center mb-5">
+                    <Mail size={24} className="text-primary" />
+                  </div>
+                  <h3 className="text-xl font-display font-bold text-deep-blue mb-1">
+                    {t('login.forgot_modal_title')}
+                  </h3>
+                  <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+                    {t('login.forgot_modal_subtitle')}
+                  </p>
+
+                  <form onSubmit={handleForgotSubmit} className="space-y-4">
+                    <div>
+                      <label className="form-label">{t('login.email_label')}</label>
+                      <div className="input-icon-left">
+                        <Mail size={18} />
+                        <input
+                          type="email"
+                          value={forgotEmail}
+                          onChange={(e) => setForgotEmail(e.target.value)}
+                          className="input-field"
+                          placeholder={t('login.forgot_email_placeholder')}
+                          autoComplete="email"
+                          required
+                          disabled={forgotLoading}
+                        />
+                      </div>
+                    </div>
+
+                    <AnimatePresence>
+                      {forgotError && (
+                        <motion.div
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          className="flex items-start gap-2 bg-primary-50 border border-primary-200 text-primary-700 text-sm p-3 rounded-xl"
+                        >
+                          <XCircle size={16} className="flex-shrink-0 mt-0.5" />
+                          <span>{forgotError}</span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="flex gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={closeForgot}
+                        disabled={forgotLoading}
+                        className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition-colors"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                      <motion.button
+                        type="submit"
+                        disabled={forgotLoading || !forgotEmail.trim()}
+                        whileTap={{ scale: 0.97 }}
+                        className="flex-1 btn-primary py-2.5 text-sm"
+                      >
+                        {forgotLoading ? (
+                          <>
+                            <Loader2 size={16} className="animate-spin" />
+                            {t('login.forgot_submitting')}
+                          </>
+                        ) : (
+                          t('login.forgot_submit')
+                        )}
+                      </motion.button>
+                    </div>
+                  </form>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}

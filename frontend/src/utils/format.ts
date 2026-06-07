@@ -1,68 +1,36 @@
+import i18n from '../i18n'
+
 export function formatDT(amount: number): string {
   return new Intl.NumberFormat('fr-TN').format(amount) + ' DT'
 }
 
 export function translateRole(role: string): string {
-  const map: Record<string, string> = {
-    client: 'Client',
-    advisor: 'Conseiller',
-    admin: 'Administrateur',
-  }
-  return map[role] ?? role
+  return i18n.t(`roles.${role}`, { defaultValue: role })
 }
 
 export function translateSituationFamiliale(code: string): string {
-  const map: Record<string, string> = {
-    single: 'Célibataire',
-    married: 'Marié(e)',
-    divorced: 'Divorcé(e)',
-    widowed: 'Veuf/Veuve',
-  }
-  return map[code] ?? code
+  return i18n.t(`family_status.${code}`, { defaultValue: code })
 }
 
 export function translateSituationPro(code: string): string {
-  const map: Record<string, string> = {
-    employed: 'Salarié',
-    self_employed: 'Indépendant',
-    unemployed: 'Sans emploi',
-    retired: 'Retraité',
-    student: 'Étudiant',
-  }
-  return map[code] ?? code
+  return i18n.t(`job_status.${code}`, { defaultValue: code })
 }
 
 export function translateToleranceRisque(code: string): string {
-  const map: Record<string, string> = {
-    low: 'Faible',
-    medium: 'Moyen',
-    high: 'Élevé',
-  }
-  return map[code] ?? code
+  return i18n.t(`risk_levels.${code}`, { defaultValue: code })
 }
 
 export function translateProductType(type: string): string {
-  const map: Record<string, string> = {
-    epargne: 'Épargne',
-    credit: 'Crédit',
-    assurance: 'Assurance',
-    investissement: 'Investissement',
-    retraite: 'Retraite',
-  }
-  return map[type] ?? type
+  return i18n.t(`product_types.${type}`, { defaultValue: type })
 }
 
 export function translateStatut(statut: string): string {
-  const map: Record<string, string> = {
-    pending: 'En attente',
-    accepted: 'Accepté',
-    rejected: 'Refusé',
-  }
-  return map[statut] ?? statut
+  return i18n.t(`status.${statut}`, { defaultValue: statut })
 }
 
 export function formatDateFR(isoDate: string): string {
-  return new Intl.DateTimeFormat('fr-TN', {
+  const locale = i18n.language === 'en' ? 'en-GB' : 'fr-TN'
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -75,12 +43,12 @@ export function formatDateFR(isoDate: string): string {
 export function formatRelativeDate(isoDate: string): string {
   const diff = Date.now() - new Date(isoDate).getTime()
   const days = Math.floor(diff / 86_400_000)
-  if (days === 0) return "aujourd'hui"
-  if (days === 1) return 'il y a 1 jour'
-  if (days < 30) return `il y a ${days} jours`
+  if (days === 0) return i18n.t('relative_date.today')
+  if (days === 1) return i18n.t('relative_date.yesterday')
+  if (days < 30) return i18n.t('relative_date.days_ago', { count: days })
   const months = Math.floor(days / 30)
-  if (months === 1) return 'il y a 1 mois'
-  return `il y a ${months} mois`
+  if (months === 1) return i18n.t('relative_date.month_ago')
+  return i18n.t('relative_date.months_ago', { count: months })
 }
 
 export function getInitials(username: string): string {

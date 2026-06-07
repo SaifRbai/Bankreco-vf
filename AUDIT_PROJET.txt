@@ -1,0 +1,251 @@
+================================================================================
+                     BANKRECO — AUDIT DES FONCTIONNALITÉS
+                         BH Bank · PFE · 2026
+================================================================================
+
+================================================================================
+  TÂCHES DÉJÀ IMPLÉMENTÉES ✅
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+  AUTHENTIFICATION
+────────────────────────────────────────────────────────────────────────────────
+  ✅ Connexion par email + mot de passe (JWT)
+  ✅ Déconnexion avec invalidation du token
+  ✅ Changement de mot de passe obligatoire (must_change_password)
+  ✅ Réinitialisation par lien email (token 1h, PasswordResetToken)
+  ✅ Mot de passe oublié — mot de passe temporaire par email (24h)
+  ✅ Verrouillage après 5 tentatives échouées (15 min)
+  ✅ Protection brute-force (failed_login_attempts + lockout_until)
+  ✅ Roles distincts : admin / advisor / client
+
+────────────────────────────────────────────────────────────────────────────────
+  ADMIN
+────────────────────────────────────────────────────────────────────────────────
+  ✅ Tableau de bord avec KPIs (total users, produits actifs, recommandations, taux acceptation)
+  ✅ Statistiques : top 5 produits recommandés
+  ✅ Statistiques : distribution des segments clients
+  ✅ Graphique : répartition utilisateurs par rôle
+  ✅ Graphique : produits par type (épargne, crédit, assurance…)
+  ✅ Graphique : statuts des recommandations (en attente / acceptées / refusées)
+  ✅ Alerte visible si des comptes sont verrouillés (badge rouge + lien)
+  ✅ Rafraîchissement manuel des statistiques (bouton refresh)
+  ✅ Gestion des utilisateurs (liste paginée)
+  ✅ Créer un utilisateur (admin / advisor / client) avec email automatique
+  ✅ Activer / désactiver un compte utilisateur
+  ✅ Changer le rôle d'un utilisateur
+  ✅ Supprimer un utilisateur
+  ✅ Journal d'audit (liste des actions admin avec action + cible + timestamp)
+  ✅ Filtre du journal d'audit par type d'action
+  ✅ Gestion des produits (liste, création, modification, suppression)
+  ✅ Activation / désactivation d'un produit (toggle)
+  ✅ Compteur "utilisateurs actifs ces 30 derniers jours"
+
+────────────────────────────────────────────────────────────────────────────────
+  ADVISOR (CONSEILLER)
+────────────────────────────────────────────────────────────────────────────────
+  ✅ Vue portefeuille avec liste de tous les clients assignés
+  ✅ KPIs conseiller : total clients, clients actifs, total recommandations, taux d'acceptation
+  ✅ Recherche client dans le portefeuille
+  ✅ Accès au profil détaillé de chaque client
+  ✅ Affichage du segment ML du client (segment_label)
+  ✅ Affichage du profil financier client (revenus, épargne, charges, risque)
+  ✅ Affichage du % de complétion du profil client
+  ✅ Historique des recommandations par client (produit, score, statut, date)
+
+────────────────────────────────────────────────────────────────────────────────
+  CLIENT
+────────────────────────────────────────────────────────────────────────────────
+  ✅ Tableau de bord avec recommandations personnalisées
+  ✅ Questionnaire profil financier (wizard 4 étapes avec barre de progression)
+  ✅ Visualisation du profil (% de complétion, gauge SVG)
+  ✅ Liste des recommandations avec statuts (en attente / acceptée / refusée)
+  ✅ Accepter / refuser une recommandation avec commentaire
+  ✅ Vue détail d'un produit financier
+  ✅ Page profil personnel (modifier nom, téléphone, date de naissance…)
+  ✅ Notifications toast in-app (succès / erreur / info)
+  ✅ KPIs profil : capacité d'épargne, charges mensuelles, tolérance au risque
+
+────────────────────────────────────────────────────────────────────────────────
+  TRANSVERSAL
+────────────────────────────────────────────────────────────────────────────────
+  ✅ Mode sombre / clair (dark mode avec persistance localStorage)
+  ✅ Internationalisation complète FR / EN (react-i18next)
+  ✅ Design responsive (mobile + desktop)
+  ✅ Animations Framer Motion sur toutes les pages
+  ✅ Envoi d'email à la création de compte (mot de passe temporaire)
+  ✅ Envoi d'email pour réinitialisation de mot de passe
+  ✅ Envoi d'email pour mot de passe oublié
+  ✅ Pipeline ML : segmentation K-Means + scoring cosinus
+  ✅ API REST complète avec JWT (access + refresh tokens)
+  ✅ Documentation API automatique (Swagger / ReDoc)
+  ✅ Journal d'audit pour toutes les actions admin
+  ✅ Protection CORS
+
+================================================================================
+  TÂCHES À AJOUTER 🔧
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+  ADMIN — 4 fonctionnalités
+────────────────────────────────────────────────────────────────────────────────
+
+  🔧 [1] Export CSV / Excel
+      → Exporter la liste des utilisateurs, produits, recommandations ou logs d'audit
+      → Backend : endpoint /api/admin/export/?type=users|products|audit
+      → Librairie Python : openpyxl ou xlsxwriter
+      → Frontend : bouton "Exporter" dans chaque page admin
+      → Difficulté : Facile | Impact : Élevé
+
+  🔧 [2] Filtres avancés sur le journal d'audit
+      → Actuellement : filtre par type d'action uniquement
+      → Ajouter : filtre par plage de dates (date début / date fin)
+      → Ajouter : filtre par nom d'administrateur
+      → Backend : paramètres ?date_from=&date_to=&admin= dans AdminAuditLogView
+      → Frontend : date pickers + champ admin dans AuditLogsPage
+      → Difficulté : Facile | Impact : Moyen
+
+  🔧 [3] Actions en lot sur les produits
+      → Actuellement : activation/désactivation produit par produit
+      → Ajouter : cases à cocher pour sélectionner plusieurs produits
+      → Ajouter : bouton "Activer la sélection" / "Désactiver la sélection"
+      → Backend : endpoint PATCH /api/products/bulk/ avec liste d'IDs
+      → Frontend : checkboxes + barre d'actions flottante dans ProductsPage
+      → Difficulté : Moyenne | Impact : Moyen
+
+  🔧 [4] Historique des connexions par utilisateur
+      → Actuellement : uniquement un compteur "actifs 30j"
+      → Ajouter : date/heure de dernière connexion par utilisateur dans la liste
+      → Ajouter : tracking de l'adresse IP à chaque connexion (LoginLog model)
+      → Backend : nouveau modèle LoginLog (user, ip, timestamp, success)
+      → Frontend : colonne "Dernière connexion" dans UsersListPage
+      → Difficulté : Moyenne | Impact : Moyen
+
+────────────────────────────────────────────────────────────────────────────────
+  ADVISOR — 4 fonctionnalités
+────────────────────────────────────────────────────────────────────────────────
+
+  🔧 [5] Notes CRM sur les clients
+      → Actuellement : historique de recommandations visible uniquement
+      → Ajouter : zone de texte pour que le conseiller ajoute des notes par client
+      → Ajouter : liste horodatée des notes dans AdvisorClientDetail
+      → Backend : nouveau modèle AdvisorNote (advisor, client, content, created_at)
+      → Frontend : section "Notes" avec éditeur + liste dans AdvisorClientDetail
+      → Difficulté : Moyenne | Impact : Élevé
+
+  🔧 [6] Alertes profils incomplets
+      → Actuellement : % de complétion affiché mais aucune alerte
+      → Ajouter : badge/alerte dans le portefeuille conseiller pour les clients < 80%
+      → Ajouter : filtre "Profils incomplets" dans la liste des clients
+      → Backend : calcul completion_score dans AdvisorPortfolioStatsView
+      → Frontend : badge rouge dans la carte client + filtre dans AdvisorPortfolio
+      → Difficulté : Facile | Impact : Élevé
+
+  🔧 [7] Recommandation manuelle par le conseiller
+      → Actuellement : recommandations générées uniquement par le ML
+      → Ajouter : le conseiller peut sélectionner un produit et l'envoyer au client
+      → Ajouter : champ commentaire/justification obligatoire
+      → Backend : endpoint POST /api/advisor/recommendations/manual/
+      → Frontend : bouton "Recommander un produit" dans AdvisorClientDetail
+      → Difficulté : Moyenne | Impact : Élevé
+
+  🔧 [8] Rapport client PDF
+      → Générer un PDF avec : profil financier, segment ML, recommandations
+      → Backend : endpoint GET /api/advisor/clients/{id}/pdf/ avec reportlab/weasyprint
+      → Librairie Python : reportlab ou weasyprint
+      → Frontend : bouton "Télécharger rapport PDF" dans AdvisorClientDetail
+      → Difficulté : Moyenne | Impact : Élevé
+
+────────────────────────────────────────────────────────────────────────────────
+  CLIENT — 4 fonctionnalités
+────────────────────────────────────────────────────────────────────────────────
+
+  🔧 [9] Comparateur de produits
+      → Actuellement : vue détail d'un seul produit à la fois
+      → Ajouter : sélectionner 2 ou 3 produits et les comparer côte à côte
+      → Afficher : taux, durée, conditions, type, niveau de risque en colonnes
+      → Backend : endpoint GET /api/products/compare/?ids=1,2,3
+      → Frontend : nouvelle page ou modal ComparePage avec tableau comparatif
+      → Difficulté : Moyenne | Impact : Élevé
+
+  🔧 [10] Simulateur / calculateur de produit
+      → Ajouter un outil interactif dans la page détail produit
+      → Exemple épargne : "Je place X DT pendant Y mois → je gagne Z DT"
+      → Exemple crédit : "Je veux emprunter X DT sur Y mois → mensualité = Z DT"
+      → Frontend uniquement (calcul côté client, formule mathématique)
+      → Difficulté : Facile | Impact : Élevé
+
+  🔧 [11] Téléchargement fiche produit PDF
+      → Générer un PDF de la fiche produit (nom, description, conditions, taux)
+      → Backend : endpoint GET /api/products/{id}/pdf/
+      → Librairie Python : reportlab ou weasyprint
+      → Frontend : bouton "Télécharger la fiche" dans ProductDetailPage
+      → Difficulté : Facile | Impact : Moyen
+
+  🔧 [12] Radar chart du profil financier
+      → Actuellement : jauge simple de % de complétion
+      → Ajouter : graphique radar avec axes (revenus, épargne, risque, stabilité, charges)
+      → Permet au client de visualiser ses forces/faiblesses financières
+      → Frontend : composant Recharts RadarChart dans ClientDashboard ou ProfilePage
+      → Difficulté : Facile | Impact : Moyen
+
+────────────────────────────────────────────────────────────────────────────────
+  TRANSVERSAL — 3 fonctionnalités
+────────────────────────────────────────────────────────────────────────────────
+
+  🔧 [13] Notifications email sur feedback de recommandation
+      → Actuellement : aucun email envoyé quand un client accepte/refuse une reco
+      → Ajouter : email au conseiller quand son client donne un feedback
+      → Backend : trigger dans RecommendationFeedbackView → send_mail()
+      → Nouveau template email : recommendation_feedback.html
+      → Difficulté : Facile | Impact : Élevé
+
+  🔧 [14] Double authentification (2FA / OTP)
+      → Ajouter une vérification OTP par email après la connexion (pour admin/advisor)
+      → Backend : librairie pyotp + nouveau champ otp_secret dans User
+      → Endpoint : POST /api/auth/verify-otp/ { code }
+      → Frontend : page/modal de saisie du code OTP après login
+      → Difficulté : Difficile | Impact : Élevé (sécurité)
+
+  🔧 [15] PWA (Progressive Web App)
+      → Rendre l'application installable sur mobile et desktop
+      → Ajouter : manifest.json (nom, icônes, couleurs BH Bank)
+      → Ajouter : service worker pour cache offline
+      → Plugin Vite : vite-plugin-pwa
+      → Difficulté : Facile | Impact : Moyen
+
+================================================================================
+  RÉSUMÉ
+================================================================================
+
+  ✅ Fonctionnalités implémentées  : 35
+  🔧 Fonctionnalités à ajouter     : 15
+
+  PRIORITÉ RECOMMANDÉE (pour PFE) :
+  ─────────────────────────────────
+  1. [6]  Alertes profils incomplets      → Facile + très visible
+  2. [13] Emails feedback recommandation  → Facile + valeur métier
+  3. [10] Simulateur de produit           → Facile + impact UX
+  4. [12] Radar chart profil financier    → Facile + visuel pour démo
+  5. [1]  Export CSV/Excel                → Attendu dans tout SI bancaire
+  6. [5]  Notes CRM conseiller            → Différencie le produit
+  7. [9]  Comparateur de produits         → Fort impact UX client
+  8. [7]  Recommandation manuelle         → Fonctionnalité métier clé
+  9. [8]  Rapport PDF client              → Professionnel pour démo
+  10. [2] Filtres avancés audit           → Complète la feature existante
+
+================================================================================
+  STACK TECHNIQUE — DÉPENDANCES MANQUANTES
+================================================================================
+
+  Backend (Python) — à installer dans requirements.txt :
+    openpyxl         → Export Excel
+    reportlab        → Génération PDF
+    pyotp            → 2FA / OTP
+
+  Frontend (npm) — à installer dans package.json :
+    vite-plugin-pwa  → PWA (manifest + service worker)
+
+================================================================================
+  Fichier généré automatiquement — BankReco Audit · 2026-06-06
+================================================================================

@@ -1,4 +1,8 @@
 /** @type {import('tailwindcss').Config} */
+// ============================================================
+// THEME ORIGINAL — avant le rebrand BH Bank Tunisia
+// Pour restaurer : copier ce fichier vers ../tailwind.config.js
+// ============================================================
 export default {
   content: ['./src/**/*.{tsx,ts,jsx,js}', './index.html'],
   darkMode: 'class',

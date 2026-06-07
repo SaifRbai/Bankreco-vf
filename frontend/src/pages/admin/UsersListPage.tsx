@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Search, UserPlus, MoreVertical, ChevronLeft, ChevronRight, X, UserCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import RoleBadge from '../../components/RoleBadge'
@@ -9,7 +10,7 @@ import StatusBadge from '../../components/StatusBadge'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
-import { formatDateFR, getInitials, translateRole } from '../../utils/format'
+import { formatDateFR, getInitials } from '../../utils/format'
 
 interface UserItem {
   id: number
@@ -64,6 +65,7 @@ export default function UsersListPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { push } = useToastStore()
+  const { t } = useTranslation()
 
   const [data, setData] = useState<PaginatedUsers | null>(null)
   const [loading, setLoading] = useState(true)
@@ -111,7 +113,7 @@ export default function UsersListPage() {
       const res = await adminApi.listUsers(params)
       setData(res.data)
     } catch {
-      push('Impossible de charger les utilisateurs', 'error')
+      push(t('users_page.toast_load_err'), 'error')
     } finally {
       setLoading(false)
     }
@@ -140,10 +142,10 @@ export default function UsersListPage() {
   async function handleToggle(userId: number) {
     try {
       await adminApi.toggleUser(userId)
-      push('Statut mis à jour', 'success')
+      push(t('users_page.toast_status_ok'), 'success')
       fetchUsers()
     } catch {
-      push('Erreur lors de la mise à jour', 'error')
+      push(t('users_page.toast_status_err'), 'error')
     }
     setConfirm(null)
   }
@@ -151,10 +153,10 @@ export default function UsersListPage() {
   async function handleDelete(userId: number) {
     try {
       await adminApi.deleteUser(userId)
-      push('Utilisateur supprimé', 'success')
+      push(t('users_page.action_delete') + ' — OK', 'success')
       fetchUsers()
     } catch {
-      push('Erreur lors de la suppression', 'error')
+      push(t('users_page.toast_status_err'), 'error')
     }
     setConfirm(null)
   }
@@ -163,10 +165,10 @@ export default function UsersListPage() {
     if (!roleModal) return
     try {
       await adminApi.changeRole(roleModal.userId, { role: newRole })
-      push('Rôle mis à jour', 'success')
+      push(t('users_page.toast_role_ok'), 'success')
       fetchUsers()
     } catch {
-      push('Erreur lors du changement de rôle', 'error')
+      push(t('users_page.toast_role_err'), 'error')
     }
     setRoleModal(null)
   }
@@ -183,7 +185,7 @@ export default function UsersListPage() {
         const res = await adminApi.listAdvisors()
         setAdvisors(res.data)
       } catch {
-        push('Impossible de charger les conseillers', 'error')
+        push(t('users_page.toast_advisors_err'), 'error')
       }
     }
   }
@@ -193,10 +195,10 @@ export default function UsersListPage() {
     const advisorId = selectedAdvisor === '' ? null : Number(selectedAdvisor)
     try {
       await adminApi.assignAdvisor(assignModal.userId, advisorId)
-      push(advisorId ? 'Conseiller assigné' : 'Conseiller retiré', 'success')
+      push(advisorId ? t('users_page.toast_advisor_assigned') : t('users_page.toast_advisor_removed'), 'success')
       fetchUsers()
     } catch {
-      push("Erreur lors de l'assignation", 'error')
+      push(t('users_page.toast_advisor_err'), 'error')
     }
     setAssignModal(null)
   }
@@ -210,11 +212,11 @@ export default function UsersListPage() {
         {/* Confirm dialog */}
         <ConfirmDialog
           open={confirm !== null}
-          title={confirm?.type === 'delete' ? 'Supprimer cet utilisateur ?' : 'Changer le statut ?'}
+          title={confirm?.type === 'delete' ? t('users_page.confirm_delete_title') : t('users_page.confirm_status_title')}
           message={
             confirm?.type === 'delete'
-              ? `L'utilisateur "${confirm.label}" sera définitivement supprimé.`
-              : `Voulez-vous modifier le statut de "${confirm?.label}" ?`
+              ? t('users_page.confirm_delete_msg', { name: confirm.label })
+              : t('users_page.confirm_status_msg', { name: confirm?.label ?? '' })
           }
           onConfirm={() => {
             if (!confirm) return
@@ -240,24 +242,24 @@ export default function UsersListPage() {
                 className="bg-white rounded-2xl shadow-2xl p-6 w-96 mx-4"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-base font-bold text-deep-blue flex items-center gap-2">
+                  <h3 className="text-base font-bold text-amber-800 flex items-center gap-2">
                     <UserCheck size={18} className="text-primary" />
-                    Assigner un conseiller
+                    {t('users_page.assign_title')}
                   </h3>
                   <button onClick={() => setAssignModal(null)} className="text-gray-400 hover:text-gray-600">
                     <X size={18} />
                   </button>
                 </div>
                 <p className="text-xs text-gray-500 mb-4">
-                  Client : <span className="font-semibold text-deep-blue">{assignModal.username}</span>
+                  {t('users_page.assign_client', { name: assignModal.username })}
                 </p>
-                <label className="block text-xs font-medium text-gray-600 mb-1.5">Conseiller</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1.5">{t('users_page.advisor_label')}</label>
                 <select
                   value={selectedAdvisor}
                   onChange={(e) => setSelectedAdvisor(e.target.value)}
                   className="form-input mb-5 text-sm"
                 >
-                  <option value="">— Aucun conseiller —</option>
+                  <option value="">{t('users_page.no_advisor')}</option>
                   {advisors.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.username} · {a.branch} ({a.clients_count} clients)
@@ -266,10 +268,10 @@ export default function UsersListPage() {
                 </select>
                 <div className="flex gap-3">
                   <button onClick={() => setAssignModal(null)} className="flex-1 btn-outline text-sm py-2">
-                    Annuler
+                    {t('common.cancel')}
                   </button>
                   <button onClick={handleAssign} className="flex-1 btn-primary text-sm py-2">
-                    Confirmer
+                    {t('common.confirm')}
                   </button>
                 </div>
               </motion.div>
@@ -293,7 +295,7 @@ export default function UsersListPage() {
                 className="bg-white rounded-2xl shadow-2xl p-6 w-80 mx-4"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-base font-bold text-deep-blue">Changer le rôle</h3>
+                  <h3 className="text-base font-bold text-amber-800">{t('users_page.change_role_title')}</h3>
                   <button onClick={() => setRoleModal(null)} className="text-gray-400 hover:text-gray-600">
                     <X size={18} />
                   </button>
@@ -303,16 +305,16 @@ export default function UsersListPage() {
                   onChange={(e) => setNewRole(e.target.value)}
                   className="form-input mb-5"
                 >
-                  <option value="client">Client</option>
-                  <option value="advisor">Conseiller</option>
-                  <option value="admin">Administrateur</option>
+                  <option value="client">{t('roles.client')}</option>
+                  <option value="advisor">{t('roles.advisor')}</option>
+                  <option value="admin">{t('roles.admin')}</option>
                 </select>
                 <div className="flex gap-3">
                   <button onClick={() => setRoleModal(null)} className="flex-1 btn-outline text-sm py-2">
-                    Annuler
+                    {t('common.cancel')}
                   </button>
                   <button onClick={handleChangeRole} className="flex-1 btn-primary text-sm py-2">
-                    Confirmer
+                    {t('common.confirm')}
                   </button>
                 </div>
               </motion.div>
@@ -324,16 +326,16 @@ export default function UsersListPage() {
           {/* Header */}
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div>
-              <h1 className="text-xl font-bold text-deep-blue">Gestion des utilisateurs</h1>
+              <h1 className="text-xl font-bold text-amber-800">{t('users_page.title')}</h1>
               {!loading && data && (
-                <p className="text-sm text-gray-500">{data.count} utilisateur{data.count !== 1 ? 's' : ''} au total</p>
+                <p className="text-sm text-gray-500">{t('users_page.count_one', { count: data.count })}</p>
               )}
             </div>
             <button
               onClick={() => navigate('/admin/users/create')}
               className="flex items-center gap-2 btn-primary px-4 py-2 text-sm"
             >
-              <UserPlus size={16} /> Nouvel utilisateur
+              <UserPlus size={16} /> {t('users_page.btn_new')}
             </button>
           </div>
 
@@ -343,7 +345,7 @@ export default function UsersListPage() {
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Rechercher username ou email..."
+                placeholder={t('users_page.search_placeholder')}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="form-input pl-9 text-sm"
@@ -354,19 +356,19 @@ export default function UsersListPage() {
               onChange={(e) => updateParams({ role: e.target.value })}
               className="form-input text-sm w-44"
             >
-              <option value="">Tous les rôles</option>
-              <option value="client">Client</option>
-              <option value="advisor">Conseiller</option>
-              <option value="admin">Administrateur</option>
+              <option value="">{t('roles.all')}</option>
+              <option value="client">{t('roles.client')}</option>
+              <option value="advisor">{t('roles.advisor')}</option>
+              <option value="admin">{t('roles.admin')}</option>
             </select>
             <select
               value={activeFilter}
               onChange={(e) => updateParams({ is_active: e.target.value })}
               className="form-input text-sm w-36"
             >
-              <option value="">Tous les statuts</option>
-              <option value="true">Actif</option>
-              <option value="false">Inactif</option>
+              <option value="">{t('status.all')}</option>
+              <option value="true">{t('status.active')}</option>
+              <option value="false">{t('status.inactive')}</option>
             </select>
           </div>
 
@@ -375,12 +377,12 @@ export default function UsersListPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-surface border-b border-modern-gray text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  <th className="text-left px-4 py-3">Utilisateur</th>
-                  <th className="text-left px-4 py-3 hidden md:table-cell">Email</th>
-                  <th className="text-left px-4 py-3">Rôle</th>
-                  <th className="text-left px-4 py-3">Statut</th>
-                  <th className="text-left px-4 py-3 hidden lg:table-cell">Créé le</th>
-                  <th className="text-right px-4 py-3">Actions</th>
+                  <th className="text-left px-4 py-3">{t('users_page.col_user')}</th>
+                  <th className="text-left px-4 py-3 hidden md:table-cell">{t('users_page.col_email')}</th>
+                  <th className="text-left px-4 py-3">{t('users_page.col_role')}</th>
+                  <th className="text-left px-4 py-3">{t('users_page.col_status')}</th>
+                  <th className="text-left px-4 py-3 hidden lg:table-cell">{t('users_page.col_created')}</th>
+                  <th className="text-right px-4 py-3">{t('users_page.col_actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-modern-gray">
@@ -389,7 +391,7 @@ export default function UsersListPage() {
                 ) : !data?.results.length ? (
                   <tr>
                     <td colSpan={6} className="py-16 text-center text-gray-400 text-sm">
-                      Aucun utilisateur trouvé.
+                      {t('users_page.no_users')}
                     </td>
                   </tr>
                 ) : (
@@ -402,7 +404,7 @@ export default function UsersListPage() {
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-800 to-primary flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                             {getInitials(user.username)}
                           </div>
                           <span className="font-medium text-elegant-black">{user.username}</span>
@@ -422,7 +424,7 @@ export default function UsersListPage() {
                         <div className="relative inline-block">
                           <button
                             onClick={() => setOpenMenu(openMenu === user.id ? null : user.id)}
-                            className="p-1.5 rounded-lg hover:bg-surface text-gray-500 hover:text-deep-blue transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-surface text-gray-500 hover:text-amber-800 transition-colors"
                           >
                             <MoreVertical size={16} />
                           </button>
@@ -442,7 +444,7 @@ export default function UsersListPage() {
                                   }}
                                   className="w-full text-left px-4 py-2 hover:bg-surface text-gray-700 transition-colors"
                                 >
-                                  Changer le rôle
+                                  {t('users_page.action_change_role')}
                                 </button>
                                 {user.role === 'client' && (
                                   <button
@@ -452,8 +454,8 @@ export default function UsersListPage() {
                                     }}
                                     className="w-full text-left px-4 py-2 hover:bg-surface text-gray-700 transition-colors flex items-center gap-2"
                                   >
-                                    <UserCheck size={14} className="text-deep-blue" />
-                                    Assigner conseiller
+                                    <UserCheck size={14} className="text-amber-800" />
+                                    {t('users_page.action_assign_advisor')}
                                   </button>
                                 )}
                                 <button
@@ -463,7 +465,7 @@ export default function UsersListPage() {
                                   }}
                                   className="w-full text-left px-4 py-2 hover:bg-surface text-gray-700 transition-colors"
                                 >
-                                  {user.is_active ? 'Désactiver' : 'Activer'}
+                                  {user.is_active ? t('users_page.action_deactivate') : t('users_page.action_activate')}
                                 </button>
                                 <div className="border-t border-modern-gray my-1" />
                                 <button
@@ -473,7 +475,7 @@ export default function UsersListPage() {
                                   }}
                                   className="w-full text-left px-4 py-2 hover:bg-red-50 text-primary transition-colors"
                                 >
-                                  Supprimer
+                                  {t('users_page.action_delete')}
                                 </button>
                               </motion.div>
                             )}
@@ -490,8 +492,7 @@ export default function UsersListPage() {
             {!loading && data && data.count > 10 && (
               <div className="flex items-center justify-between px-4 py-3 border-t border-modern-gray bg-surface">
                 <p className="text-xs text-gray-500">
-                  Page <span className="font-semibold text-deep-blue">{page}</span> sur{' '}
-                  <span className="font-semibold text-deep-blue">{totalPages}</span>
+                  {t('common.page_of', { page, total: totalPages })}
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -503,7 +504,7 @@ export default function UsersListPage() {
                     }}
                     className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-modern-gray bg-white text-xs font-medium text-gray-600 hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
-                    <ChevronLeft size={14} /> Précédent
+                    <ChevronLeft size={14} /> {t('common.previous')}
                   </button>
                   <button
                     disabled={!data.next}
@@ -514,7 +515,7 @@ export default function UsersListPage() {
                     }}
                     className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-modern-gray bg-white text-xs font-medium text-gray-600 hover:bg-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
-                    Suivant <ChevronRight size={14} />
+                    {t('common.next')} <ChevronRight size={14} />
                   </button>
                 </div>
               </div>

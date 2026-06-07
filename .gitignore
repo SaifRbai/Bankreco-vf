@@ -44,3 +44,14 @@ Thumbs.db
 
 # --- Credentials (demo accounts list) ---
 COMPTES.md
+backend/apps/accounts/mdp.txt
+
+# --- Database (root level) ---
+db.sqlite3
+db.sqlite3-journal
+
+# --- Env template at root (may contain real values) ---
+env
+
+# --- Theme backup (generated artefact) ---
+frontend/theme-backup/
