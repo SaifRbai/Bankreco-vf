@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Shield } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Shield, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
@@ -96,7 +96,10 @@ export default function AuditLogsPage() {
   const { t } = useTranslation()
   const { push } = useToastStore()
   const [searchParams, setSearchParams] = useSearchParams()
-  const actionFilter = searchParams.get('action') ?? ''
+  const actionFilter  = searchParams.get('action')    ?? ''
+  const dateFrom      = searchParams.get('date_from') ?? ''
+  const dateTo        = searchParams.get('date_to')   ?? ''
+  const adminFilter   = searchParams.get('admin')     ?? ''
   const page = Number(searchParams.get('page') ?? '1')
 
   const [data, setData] = useState<PaginatedLogs | null>(null)
@@ -118,6 +121,9 @@ export default function AuditLogsPage() {
     try {
       const params: Record<string, string> = { page: String(page) }
       if (actionFilter) params.action = actionFilter
+      if (dateFrom)     params.date_from = dateFrom
+      if (dateTo)       params.date_to   = dateTo
+      if (adminFilter)  params.admin     = adminFilter
       const res = await adminApi.getAuditLogs(params)
       setData(res.data)
     } catch {
@@ -127,7 +133,21 @@ export default function AuditLogsPage() {
     }
   }
 
-  useEffect(() => { fetchLogs() }, [actionFilter, page])
+  useEffect(() => { fetchLogs() }, [actionFilter, dateFrom, dateTo, adminFilter, page])
+
+  function setFilter(key: string, value: string) {
+    const next = new URLSearchParams(searchParams)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    next.set('page', '1')
+    setSearchParams(next)
+  }
+
+  function clearFilters() {
+    setSearchParams(new URLSearchParams())
+  }
+
+  const hasActiveFilters = actionFilter || dateFrom || dateTo || adminFilter
 
   const totalPages = data ? Math.ceil(data.count / 20) : 1
 
@@ -143,38 +163,75 @@ export default function AuditLogsPage() {
         <div className="max-w-3xl mx-auto space-y-5 pb-10">
 
           {/* Header */}
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center">
-                <Shield size={20} className="text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-deep-blue">{t('audit_page.title')}</h1>
-                {!loading && data && (
-                  <p className="text-sm text-gray-500">
-                    {data.count === 1
-                      ? t('audit_page.count_one', { count: data.count })
-                      : t('audit_page.count_other', { count: data.count })}
-                  </p>
-                )}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center flex-shrink-0">
+              <Shield size={20} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-deep-blue">{t('audit_page.title')}</h1>
+              {!loading && data && (
+                <p className="text-sm text-gray-500">
+                  {data.count === 1
+                    ? t('audit_page.count_one', { count: data.count })
+                    : t('audit_page.count_other', { count: data.count })}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Filter bar */}
+          <div className="bg-white rounded-2xl border border-modern-gray shadow p-4 flex flex-wrap gap-3 items-end">
+            <div className="flex-1 min-w-40">
+              <label className="block text-xs font-medium text-gray-500 mb-1">{t('audit_page.filter_action')}</label>
+              <select
+                value={actionFilter}
+                onChange={(e) => setFilter('action', e.target.value)}
+                className="form-input text-sm"
+              >
+                {ACTION_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="min-w-36">
+              <label className="block text-xs font-medium text-gray-500 mb-1">{t('audit_page.filter_date_from')}</label>
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setFilter('date_from', e.target.value)}
+                className="form-input text-sm"
+              />
+            </div>
+            <div className="min-w-36">
+              <label className="block text-xs font-medium text-gray-500 mb-1">{t('audit_page.filter_date_to')}</label>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setFilter('date_to', e.target.value)}
+                className="form-input text-sm"
+              />
+            </div>
+            <div className="flex-1 min-w-40">
+              <label className="block text-xs font-medium text-gray-500 mb-1">{t('audit_page.filter_admin')}</label>
+              <div className="relative">
+                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  value={adminFilter}
+                  onChange={(e) => setFilter('admin', e.target.value)}
+                  placeholder={t('audit_page.filter_admin_ph')}
+                  className="form-input text-sm pl-8"
+                />
               </div>
             </div>
-
-            <select
-              value={actionFilter}
-              onChange={(e) => {
-                const next = new URLSearchParams(searchParams)
-                if (e.target.value) next.set('action', e.target.value)
-                else next.delete('action')
-                next.set('page', '1')
-                setSearchParams(next)
-              }}
-              className="form-input text-sm w-52"
-            >
-              {ACTION_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+            {hasActiveFilters && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-modern-gray bg-white text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-primary transition-colors self-end"
+              >
+                <X size={13} /> {t('common.clear_filters')}
+              </button>
+            )}
           </div>
 
           {/* Timeline */}

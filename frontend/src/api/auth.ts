@@ -10,4 +10,7 @@ export const authApi = {
 
   forgotPassword: (email: string) =>
     axios.post('http://localhost:8000/api/auth/forgot-password/', { email }),
+
+  register: (data: Record<string, unknown>) =>
+    axios.post('http://localhost:8000/api/auth/register/', data),
 }

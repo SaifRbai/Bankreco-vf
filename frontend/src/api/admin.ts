@@ -22,7 +22,46 @@ export const adminApi = {
   getAuditLogs: (params?: Record<string, string>) =>
     apiClient.get('/api/admin/audit-logs/', { params }),
 
+  getCreditApplications: (params?: Record<string, string>) =>
+    apiClient.get('/api/admin/credit-applications/', { params }),
+  updateCreditApplicationStatus: (id: number, status: 'pending' | 'approved' | 'rejected') =>
+    apiClient.patch(`/api/admin/credit-applications/${id}/`, { status }),
+
+  listCreditOffers: () => apiClient.get('/api/admin/credit-offers/'),
+  createCreditOffer: (data: Record<string, unknown>) =>
+    apiClient.post('/api/admin/credit-offers/', data),
+  updateCreditOffer: (id: number, data: Record<string, unknown>) =>
+    apiClient.patch(`/api/admin/credit-offers/${id}/`, data),
+  deleteCreditOffer: (id: number) =>
+    apiClient.delete(`/api/admin/credit-offers/${id}/`),
+
+  listSectors: () => apiClient.get('/api/admin/sectors/'),
+  createSector: (data: Record<string, unknown>) =>
+    apiClient.post('/api/admin/sectors/', data),
+  updateSector: (id: number, data: Record<string, unknown>) =>
+    apiClient.patch(`/api/admin/sectors/${id}/`, data),
+  deleteSector: (id: number) =>
+    apiClient.delete(`/api/admin/sectors/${id}/`),
+
+  getUserLoginHistory: (id: number) =>
+    apiClient.get(`/api/admin/users/${id}/login-history/`),
+
   advisorPortfolio: () => apiClient.get('/api/advisor/portfolio/'),
   advisorPortfolioStats: () => apiClient.get('/api/advisor/stats/'),
   advisorClientDetail: (id: number) => apiClient.get(`/api/advisor/clients/${id}/`),
+
+  getClientNotes: (clientId: number) =>
+    apiClient.get(`/api/advisor/clients/${clientId}/notes/`),
+  addClientNote: (clientId: number, content: string) =>
+    apiClient.post(`/api/advisor/clients/${clientId}/notes/`, { content }),
+  deleteClientNote: (clientId: number, noteId: number) =>
+    apiClient.delete(`/api/advisor/clients/${clientId}/notes/${noteId}/`),
+
+  pushManualRecommendation: (clientId: number, productId: number, justification: string) =>
+    apiClient.post(`/api/advisor/clients/${clientId}/recommend/`, { product_id: productId, justification }),
+
+  getClientSegmentHistory: (clientId: number) =>
+    apiClient.get(`/api/advisor/clients/${clientId}/segment-history/`),
+
+  listActiveProducts: () => apiClient.get('/api/products/?is_active=true'),
 }

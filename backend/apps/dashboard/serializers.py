@@ -19,6 +19,7 @@ class ClientSummarySerializer(serializers.ModelSerializer):
     nb_recommandations_rejected = serializers.SerializerMethodField()
     acceptance_rate = serializers.SerializerMethodField()
     last_activity = serializers.DateTimeField(source='user.last_login', read_only=True)
+    completion_pct = serializers.SerializerMethodField()
 
     class Meta:
         model = Client
@@ -37,6 +38,7 @@ class ClientSummarySerializer(serializers.ModelSerializer):
             'nb_recommandations_rejected',
             'acceptance_rate',
             'last_activity',
+            'completion_pct',
         ]
 
     def get_segment_label(self, obj):
@@ -80,3 +82,18 @@ class ClientSummarySerializer(serializers.ModelSerializer):
         if feedback == 0:
             return None  # null = "no signal yet" (différent de 0%)
         return round(counts['accepted'] / feedback * 100, 1)
+
+    def get_completion_pct(self, obj):
+        try:
+            profile = obj.financial_profile
+        except (FinancialProfile.DoesNotExist, AttributeError):
+            return 0
+        fields_to_check = [
+            'capacite_epargne', 'charges_mensuelles', 'tolerance_risque',
+            'produits_detenus', 'projets', 'priorites',
+        ]
+        filled = sum(
+            1 for f in fields_to_check
+            if getattr(profile, f, None) not in (None, [], 0, '')
+        )
+        return int(filled / len(fields_to_check) * 100)

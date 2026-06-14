@@ -1,7 +1,7 @@
 export interface JwtPayload {
   user_id: number
   username: string
-  role: 'client' | 'advisor' | 'admin'
+  role: 'client' | 'client_societe' | 'advisor' | 'admin'
   exp: number
   must_change_password?: boolean
 }

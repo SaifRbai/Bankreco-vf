@@ -4,7 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from apps.accounts.models import Client
 from apps.profiles.models import FinancialProfile
-from apps.recommendations.models import Recommendation, ClientSegment
+from apps.recommendations.models import Recommendation, ClientSegment, SegmentHistory
 from apps.products.models import BankProduct
 
 logger = logging.getLogger(__name__)
@@ -79,9 +79,16 @@ class RecommendationService:
         if recommendations_data:
             segment_label = recommendations_data[0]["segment_label"]
             segment = cls.get_or_create_segment(
-                label=segment_label, 
+                label=segment_label,
                 description=f"Profil {segment_label} identifié par le système ML."
             )
+            previous_segment = profile.segment
+            if previous_segment != segment:
+                SegmentHistory.objects.create(
+                    client=client,
+                    previous_segment=previous_segment,
+                    new_segment=segment,
+                )
             profile.segment = segment
             profile.save()
 

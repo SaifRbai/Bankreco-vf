@@ -5,7 +5,7 @@ import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip,
   ResponsiveContainer, Legend,
 } from 'recharts'
-import { Users, Package, Star, TrendingUp, RefreshCw, AlertTriangle } from 'lucide-react'
+import { Users, Package, Star, TrendingUp, RefreshCw, AlertTriangle, CreditCard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
@@ -35,6 +35,12 @@ interface StatsData {
     distribution: Record<string, number>
   }
   top_recommended_products: { product_id: number; nom: string; count: number }[]
+  credit_applications: {
+    total: number
+    pending: number
+    approved: number
+    rejected: number
+  }
 }
 
 const TYPE_COLORS: Record<string, string> = {
@@ -94,15 +100,19 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<StatsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [autoRefresh, setAutoRefresh] = useState(true)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
-  async function fetchStats(isRefresh = false) {
+  async function fetchStats(isRefresh = false, silent = false) {
     if (isRefresh) setRefreshing(true)
-    else setLoading(true)
+    else if (!silent) setLoading(true)
     try {
       const res = await adminApi.getStats()
       setStats(res.data)
+      setLastUpdated(new Date())
     } catch {
-      push(t('admin_dashboard.error_load'), 'error')
+      // En mode silencieux (polling), on ne spamme pas de toasts d'erreur
+      if (!silent) push(t('admin_dashboard.error_load'), 'error')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -110,6 +120,13 @@ export default function AdminDashboard() {
   }
 
   useEffect(() => { fetchStats() }, [])
+
+  // Temps réel : polling toutes les 30 s tant que l'auto-refresh est actif
+  useEffect(() => {
+    if (!autoRefresh) return
+    const intervalId = setInterval(() => fetchStats(false, true), 30_000)
+    return () => clearInterval(intervalId)
+  }, [autoRefresh])
 
   const roleData = stats ? [
     { name: t('admin_dashboard.role_clients'), value: stats.users.by_role.client ?? 0 },
@@ -146,14 +163,32 @@ export default function AdminDashboard() {
               <h1 className="text-xl font-bold text-amber-800">{t('admin_dashboard.title')}</h1>
               <p className="text-sm text-gray-500">{t('admin_dashboard.subtitle')}</p>
             </div>
-            <button
-              onClick={() => fetchStats(true)}
-              disabled={refreshing}
-              className="flex items-center gap-2 px-4 py-2 border border-modern-gray rounded-xl bg-white text-sm font-medium text-gray-600 hover:bg-surface transition-colors disabled:opacity-50"
-            >
-              <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
-              {t('admin_dashboard.refresh')}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              {lastUpdated && (
+                <span className="text-xs text-gray-400">
+                  {t('admin_dashboard.last_updated')} {lastUpdated.toLocaleTimeString()}
+                </span>
+              )}
+              <button
+                onClick={() => setAutoRefresh((v) => !v)}
+                className={`flex items-center gap-2 px-4 py-2 border rounded-xl text-sm font-medium transition-colors ${
+                  autoRefresh
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                    : 'border-modern-gray bg-white text-gray-600 hover:bg-surface'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-emerald-500 animate-pulse' : 'bg-gray-300'}`} />
+                {autoRefresh ? t('admin_dashboard.live_on') : t('admin_dashboard.live_off')}
+              </button>
+              <button
+                onClick={() => fetchStats(true)}
+                disabled={refreshing}
+                className="flex items-center gap-2 px-4 py-2 border border-modern-gray rounded-xl bg-white text-sm font-medium text-gray-600 hover:bg-surface transition-colors disabled:opacity-50"
+              >
+                <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
+                {t('admin_dashboard.refresh')}
+              </button>
+            </div>
           </div>
 
           {/* Alert comptes verrouillés */}
@@ -180,14 +215,14 @@ export default function AdminDashboard() {
 
           {/* KPI Cards */}
           {loading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => <SkeletonKPI key={i} />)}
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+              {Array.from({ length: 6 }).map((_, i) => <SkeletonKPI key={i} />)}
             </div>
           ) : stats && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+              className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
             >
               <KPICard title={t('admin_dashboard.kpi_users')} value={stats.users.total} icon={Users} iconColor="bg-amber-800" />
               <KPICard title={t('admin_dashboard.kpi_products')} value={stats.products.active} icon={Package} iconColor="bg-green-600" />
@@ -198,6 +233,18 @@ export default function AdminDashboard() {
                 icon={TrendingUp}
                 iconColor="bg-purple-600"
                 suffix="%"
+              />
+              <KPICard
+                title={t('admin_dashboard.kpi_credit_apps')}
+                value={stats.credit_applications?.total ?? 0}
+                icon={CreditCard}
+                iconColor="bg-blue-600"
+              />
+              <KPICard
+                title={t('admin_dashboard.kpi_credit_pending')}
+                value={stats.credit_applications?.pending ?? 0}
+                icon={CreditCard}
+                iconColor="bg-orange-500"
               />
             </motion.div>
           )}

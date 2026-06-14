@@ -6,7 +6,7 @@ from drf_spectacular.views import (
     SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView,
 )
 from apps.accounts.serializers_jwt import BankRecoTokenObtainPairView
-from apps.accounts.api_views import ChangePasswordAPIView
+from apps.accounts.api_views import ChangePasswordAPIView, RegisterAPIView
 
 urlpatterns = [
     path('django-admin/', admin.site.urls),
@@ -16,10 +16,12 @@ urlpatterns = [
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/auth/token/verify/', TokenVerifyView.as_view(), name='token_verify'),
     path('api/auth/change-password/', ChangePasswordAPIView.as_view(), name='api_change_password'),
+    path('api/auth/register/', RegisterAPIView.as_view(), name='api_register'),
     path('api/auth/', include('apps.accounts.urls_password_reset')),
     path('dashboard/', include('apps.dashboard.urls')),
     path('api/profile/', include('apps.profiles.urls')),
     path('api/products/', include('apps.products.urls')),
+    path('api/', include('apps.credits.urls')),
     path('api/recommendations/', include('apps.recommendations.urls')),
     path('api/advisor/', include('apps.dashboard.advisor_urls')),
     path('api/admin/', include('apps.dashboard.admin_urls')),

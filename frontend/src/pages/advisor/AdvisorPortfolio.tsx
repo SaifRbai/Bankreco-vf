@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Search, Users, ChevronRight, Briefcase,
-  CheckCircle, Star, PieChart as PieIcon,
+  CheckCircle, Star, PieChart as PieIcon, AlertTriangle,
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -35,6 +35,7 @@ interface ClientSummary {
   nb_recommandations_accepted?: number
   nb_recommandations_rejected?: number
   acceptance_rate?: number | null
+  completion_pct?: number
 }
 
 function AcceptanceBadge({ rate }: { rate?: number | null }) {
@@ -216,6 +217,11 @@ export default function AdvisorPortfolio() {
     )
   }, [clients, search])
 
+  const incompleteCount = useMemo(
+    () => clients.filter((c) => (c.completion_pct ?? 100) < 80).length,
+    [clients]
+  )
+
   return (
     <SidebarLayout>
       <PageTransition>
@@ -259,9 +265,9 @@ export default function AdvisorPortfolio() {
           {/* ----------------------------------------------------------------
               KPI section — portfolio overview
              ---------------------------------------------------------------- */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             {statsLoading || !stats ? (
-              Array.from({ length: 4 }).map((_, i) => <SkeletonKPI key={i} />)
+              Array.from({ length: 5 }).map((_, i) => <SkeletonKPI key={i} />)
             ) : (
               <>
                 <KPICard
@@ -287,6 +293,12 @@ export default function AdvisorPortfolio() {
                   value={stats.recommendations.acceptance_rate}
                   suffix=" %"
                   icon={Briefcase}
+                  accent="red"
+                />
+                <KPICard
+                  title={t('advisor_portfolio.kpi_incomplete')}
+                  value={incompleteCount}
+                  icon={AlertTriangle}
                   accent="red"
                 />
               </>
@@ -392,7 +404,14 @@ export default function AdvisorPortfolio() {
                             {getInitials(client.user.username)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-medium text-elegant-black truncate">{client.user.username}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-medium text-elegant-black truncate">{client.user.username}</p>
+                              {(client.completion_pct ?? 100) < 80 && (
+                                <span title={`Profil incomplet (${client.completion_pct ?? 0}%)`}>
+                                  <AlertTriangle size={13} className="text-amber-500 flex-shrink-0" />
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs text-gray-400 truncate">{client.user.email}</p>
                           </div>
                         </div>
@@ -464,7 +483,12 @@ export default function AdvisorPortfolio() {
                           {getInitials(client.user.username)}
                         </div>
                         <div>
-                          <p className="font-semibold text-amber-800 text-sm">{client.user.username}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-semibold text-amber-800 text-sm">{client.user.username}</p>
+                            {(client.completion_pct ?? 100) < 80 && (
+                              <AlertTriangle size={13} className="text-amber-500 flex-shrink-0" />
+                            )}
+                          </div>
                           <p className="text-xs text-gray-400">{client.user.email}</p>
                         </div>
                       </div>

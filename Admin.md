@@ -6,11 +6,11 @@
 
 | # | Tâche | État | Détail |
 |---|-------|------|--------|
-| 1 | Export CSV / Excel | ❌ Manquant | Exporter utilisateurs, produits, recommandations, logs d'audit |
-| 2 | Tableau de bord temps réel | ❌ Manquant | Auto-refresh des KPIs (polling ou WebSocket) — seul le refresh manuel existe |
-| 3 | Filtres avancés Audit Logs | ⚠️ Incomplet | Filtre par action existe — manque filtre par **date** et par **admin** |
+| 1 | Export CSV / Excel | ✅ Complet | AdminUsersExportView + URL + bouton "Export CSV" dans UsersListPage.tsx (respecte les filtres actifs) |
+| 2 | Tableau de bord temps réel | ✅ Complet | Polling 30 s dans AdminDashboard.tsx (toggle "Temps réel" + heure de dernière MAJ) + cache backend réduit à 30 s |
+| 3 | Filtres avancés Audit Logs | ✅ Complet | Filtres par action, date_from, date_to et admin tous implémentés dans AuditLogsPage.tsx |
 | 4 | Gestion produits par lot | ❌ Manquant | Sélection multiple + activer/désactiver en masse |
-| 5 | Historique connexions par user | ⚠️ Incomplet | Dernière connexion existe — manque **tracking IP** et historique par utilisateur |
+| 5 | Historique connexions par user | ✅ Complet | LoginHistory avec ip_address + AdminUserLoginHistoryView + getUserLoginHistory() dans admin.ts |
 
 ---
 
@@ -18,11 +18,11 @@
 
 | # | Tâche | État | Détail |
 |---|-------|------|--------|
-| 6 | Notes CRM sur les clients | ⚠️ Incomplet | Historique recommandations visible — manque les **notes/commentaires** du conseiller |
-| 7 | Alertes profils incomplets | ❌ Manquant | Aucune alerte si un client a un profil < 80% de complétion |
-| 8 | Comparaison de segments | ❌ Manquant | Pas de suivi des changements de segment ML d'un client dans le temps |
-| 9 | Recommandation manuelle | ❌ Manquant | Le conseiller ne peut pas pousser un produit manuellement (tout est généré par le ML) |
-| 10 | Rapport client PDF | ❌ Manquant | Aucune génération de PDF (profil + recommandations) |
+| 6 | Notes CRM sur les clients | ✅ Complet | ClientNote model + AdvisorClientNoteListCreateView + UI add/delete dans AdvisorClientDetail.tsx |
+| 7 | Alertes profils incomplets | ✅ Complet | completion_pct dans ClientSummarySerializer + badge ⚠️ + KPI "Profils incomplets" dans AdvisorPortfolio.tsx |
+| 8 | Comparaison de segments | ✅ Complet | Modèle SegmentHistory + enregistrement auto dans RecommendationService + endpoint segment-history + timeline dans AdvisorClientDetail.tsx |
+| 9 | Recommandation manuelle | ✅ Complet | AdvisorManualRecommendationView + URL + section UI dans AdvisorClientDetail.tsx (select produit + justification) |
+| 10 | Rapport client PDF | ✅ Complet | Bouton "Télécharger PDF" (window.print) + règles @media print dans globals.css (masque sidebar/nav/boutons) |
 
 ---
 
@@ -30,10 +30,10 @@
 
 | # | Tâche | État | Détail |
 |---|-------|------|--------|
-| 11 | Comparateur de produits | ❌ Manquant | Sélectionner 2–3 produits et les comparer côte à côte |
-| 12 | Simulateur de produit | ❌ Manquant | Calculateur interactif (ex : "je place X DT → je gagne Y en Z mois") |
+| 11 | Comparateur de produits | ✅ Complet | CompareBar sticky + CompareModal côte à côte dans CreditOffersPage.tsx (max 3 offres, bouton +/− sur chaque carte) |
+| 12 | Simulateur de produit | ✅ Complet | SimulationPanel dans CreditOffersPage.tsx — sliders montant/durée, calcul mensualités et coût total |
 | 13 | Téléchargement fiche produit PDF | ❌ Manquant | Bouton "Télécharger" dans la page détail produit |
-| 14 | Radar chart profil financier | ⚠️ Incomplet | % complétion existe — manque la **visualisation radar** multi-axes (risque, revenus, épargne…) |
+| 14 | Radar chart profil financier | ✅ Complet | RadarChart (recharts) dans ProfilePage.tsx — 6 axes : risque, épargne, stabilité, complétion, diversité, projets |
 
 ---
 
@@ -41,16 +41,16 @@
 
 | # | Tâche | État | Détail |
 |---|-------|------|--------|
-| 15 | Notifications email feedback | ❌ Manquant | Aucun email envoyé quand un client accepte/refuse une recommandation |
+| 15 | Notifications email feedback | ✅ Complet | send_recommendation_feedback_email() + templates HTML/TXT + hook dans RecommendationFeedbackView (fail_silently) |
 | 16 | 2FA / OTP | ❌ Manquant | Pas de double authentification (utile pour admin et advisor) |
-| 17 | PWA | ❌ Manquant | Pas de manifest.json ni service worker — l'app n'est pas installable |
+| 17 | PWA | ✅ Complet | manifest.webmanifest + sw.js (network-first navigation, cache-first assets, API exclue) + icônes 192/512 + enregistrement en prod dans main.tsx |
 
 ---
 
 ## Récapitulatif
 
-- ❌ **Manquant** (13 tâches) — fonctionnalité absente du projet
-- ⚠️ **Incomplet** (4 tâches) — fonctionnalité partiellement implémentée
+- ✅ **Complet** (14 tâches) — 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17
+- ❌ **Manquant** (3 tâches) — 4, 13, 16
 
 ## Priorité recommandée (PFE)
 

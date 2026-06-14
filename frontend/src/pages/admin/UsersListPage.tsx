@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, UserPlus, MoreVertical, ChevronLeft, ChevronRight, X, UserCheck } from 'lucide-react'
+import { Search, UserPlus, MoreVertical, ChevronLeft, ChevronRight, X, UserCheck, History, CheckCircle, XCircle, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
@@ -39,6 +39,14 @@ interface PaginatedUsers {
 }
 
 type ActionType = 'toggle' | 'delete' | null
+
+interface LoginEntry {
+  id: number
+  ip_address: string | null
+  user_agent: string
+  timestamp: string
+  success: boolean
+}
 
 function useDebounce<T>(value: T, delay = 300): T {
   const [debounced, setDebounced] = useState(value)
@@ -92,6 +100,11 @@ export default function UsersListPage() {
   const [assignModal, setAssignModal] = useState<{ userId: number; username: string; currentAdvisorId: number | null } | null>(null)
   const [advisors, setAdvisors] = useState<Advisor[]>([])
   const [selectedAdvisor, setSelectedAdvisor] = useState<string>('')
+
+  // Login history modal
+  const [loginHistoryModal, setLoginHistoryModal] = useState<{ userId: number; username: string } | null>(null)
+  const [loginHistory, setLoginHistory] = useState<LoginEntry[]>([])
+  const [loginHistoryLoading, setLoginHistoryLoading] = useState(false)
 
   function updateParams(updates: Record<string, string>) {
     const next = new URLSearchParams(searchParams)
@@ -190,6 +203,20 @@ export default function UsersListPage() {
     }
   }
 
+  async function openLoginHistory(user: UserItem) {
+    setLoginHistoryModal({ userId: user.id, username: user.username })
+    setLoginHistory([])
+    setLoginHistoryLoading(true)
+    try {
+      const res = await adminApi.getUserLoginHistory(user.id)
+      setLoginHistory(res.data)
+    } catch {
+      push(t('login_history.toast_err'), 'error')
+    } finally {
+      setLoginHistoryLoading(false)
+    }
+  }
+
   async function handleAssign() {
     if (!assignModal) return
     const advisorId = selectedAdvisor === '' ? null : Number(selectedAdvisor)
@@ -279,6 +306,78 @@ export default function UsersListPage() {
           )}
         </AnimatePresence>
 
+        {/* Login history modal */}
+        <AnimatePresence>
+          {loginHistoryModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-white rounded-2xl shadow-2xl p-6 w-[560px] max-h-[80vh] mx-4 flex flex-col"
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-base font-bold text-deep-blue flex items-center gap-2">
+                    <History size={18} className="text-deep-blue" />
+                    {t('login_history.modal_title')} — {loginHistoryModal.username}
+                  </h3>
+                  <button onClick={() => setLoginHistoryModal(null)} className="text-gray-400 hover:text-gray-600">
+                    <X size={18} />
+                  </button>
+                </div>
+                <div className="overflow-y-auto flex-1">
+                  {loginHistoryLoading ? (
+                    <div className="space-y-2">
+                      {[1,2,3].map(i => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}
+                    </div>
+                  ) : loginHistory.length === 0 ? (
+                    <p className="text-sm text-gray-400 text-center py-8">{t('login_history.no_history')}</p>
+                  ) : (
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="text-gray-500 uppercase tracking-wide border-b border-modern-gray">
+                          <th className="text-left py-2 pr-3">{t('login_history.col_date')}</th>
+                          <th className="text-left py-2 pr-3">{t('login_history.col_ip')}</th>
+                          <th className="text-left py-2 pr-3">{t('login_history.col_status')}</th>
+                          <th className="text-left py-2">{t('login_history.col_agent')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-modern-gray">
+                        {loginHistory.map((entry) => (
+                          <tr key={entry.id} className="hover:bg-surface">
+                            <td className="py-2 pr-3 whitespace-nowrap text-gray-500">
+                              {new Intl.DateTimeFormat('fr-TN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Africa/Tunis' }).format(new Date(entry.timestamp))}
+                            </td>
+                            <td className="py-2 pr-3 font-mono text-gray-700">{entry.ip_address ?? '—'}</td>
+                            <td className="py-2 pr-3">
+                              {entry.success ? (
+                                <span className="flex items-center gap-1 text-green-600"><CheckCircle size={12} /> {t('login_history.success')}</span>
+                              ) : (
+                                <span className="flex items-center gap-1 text-primary"><XCircle size={12} /> {t('login_history.failure')}</span>
+                              )}
+                            </td>
+                            <td className="py-2 text-gray-400 max-w-[180px] truncate" title={entry.user_agent}>{entry.user_agent || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+                <div className="pt-4">
+                  <button onClick={() => setLoginHistoryModal(null)} className="w-full btn-outline text-sm py-2">
+                    {t('common.cancel')}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Role modal */}
         <AnimatePresence>
           {roleModal && (
@@ -331,12 +430,26 @@ export default function UsersListPage() {
                 <p className="text-sm text-gray-500">{t('users_page.count_one', { count: data.count })}</p>
               )}
             </div>
-            <button
-              onClick={() => navigate('/admin/users/create')}
-              className="flex items-center gap-2 btn-primary px-4 py-2 text-sm"
-            >
-              <UserPlus size={16} /> {t('users_page.btn_new')}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  const params = new URLSearchParams()
+                  if (debouncedSearch) params.set('search', debouncedSearch)
+                  if (roleFilter) params.set('role', roleFilter)
+                  if (activeFilter) params.set('is_active', activeFilter)
+                  window.open(`/api/admin/users/export/csv/?${params.toString()}`, '_blank')
+                }}
+                className="flex items-center gap-2 px-4 py-2 text-sm border border-modern-gray rounded-xl bg-white hover:bg-surface transition-colors text-gray-700"
+              >
+                <Download size={16} /> Export CSV
+              </button>
+              <button
+                onClick={() => navigate('/admin/users/create')}
+                className="flex items-center gap-2 btn-primary px-4 py-2 text-sm"
+              >
+                <UserPlus size={16} /> {t('users_page.btn_new')}
+              </button>
+            </div>
           </div>
 
           {/* Filters */}
@@ -436,6 +549,16 @@ export default function UsersListPage() {
                                 exit={{ opacity: 0, scale: 0.95, y: -4 }}
                                 className="absolute right-0 top-8 z-20 bg-white rounded-xl shadow-xl border border-modern-gray w-44 py-1 text-sm"
                               >
+                                <button
+                                  onClick={() => {
+                                    openLoginHistory(user)
+                                    setOpenMenu(null)
+                                  }}
+                                  className="w-full text-left px-4 py-2 hover:bg-surface text-gray-700 transition-colors flex items-center gap-2"
+                                >
+                                  <History size={14} className="text-deep-blue" />
+                                  {t('login_history.action_view')}
+                                </button>
                                 <button
                                   onClick={() => {
                                     setNewRole(user.role)

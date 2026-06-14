@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from .models import Recommendation, ClientSegment
 from .serializers import RecommendationSerializer, ClientSegmentSerializer, FeedbackSerializer
+from apps.accounts.utils import send_recommendation_feedback_email
 
 class RecommendationPagination(PageNumberPagination):
     page_size = 20
@@ -81,7 +82,9 @@ class RecommendationFeedbackView(views.APIView):
             recommendation.feedback_comment = comment
             recommendation.date_feedback = timezone.now()
             recommendation.save()
-            
+
+            send_recommendation_feedback_email(recommendation)
+
             return Response({
                 "id": recommendation.id,
                 "statut": recommendation.statut,

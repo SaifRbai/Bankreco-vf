@@ -6,7 +6,7 @@ import type { JwtPayload } from '../utils/jwt'
 interface AuthUser {
   id: number
   username: string
-  role: 'client' | 'advisor' | 'admin'
+  role: 'client' | 'client_societe' | 'advisor' | 'admin'
   must_change_password: boolean
 }
 
@@ -53,7 +53,8 @@ export const useAuthStore = create<AuthState>()(
           accessToken: access,
           refreshToken: refresh,
           user: state.user
-            ? { ...state.user, id: payload.user_id, username: payload.username }
+            ? { ...state.user, id: payload.user_id, username: payload.username,
+                role: payload.role, must_change_password: payload.must_change_password ?? false }
             : null,
         }))
       },

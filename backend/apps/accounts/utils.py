@@ -38,3 +38,28 @@ def send_account_creation_email(user, temp_password):
         html_message=html_message,
         fail_silently=False,
     )
+
+
+def send_recommendation_feedback_email(recommendation):
+    advisor = getattr(recommendation.client, 'advisor', None)
+    if not advisor:
+        return
+    advisor_email = advisor.user.email
+    action = recommendation.statut  # 'accepted' or 'rejected'
+    context = {
+        'client_name': recommendation.client.user.get_full_name() or recommendation.client.user.username,
+        'product_name': recommendation.product.nom,
+        'action': action,
+        'comment': recommendation.feedback_comment,
+        'date': recommendation.date_feedback.strftime('%d/%m/%Y %H:%M') if recommendation.date_feedback else '',
+    }
+    html_message = render_to_string('email/recommendation_feedback.html', context)
+    plain_message = render_to_string('email/recommendation_feedback.txt', context)
+    send_mail(
+        subject=f"BankReco — {context['client_name']} a {'accepté' if action == 'accepted' else 'refusé'} une recommandation",
+        message=plain_message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[advisor_email],
+        html_message=html_message,
+        fail_silently=True,
+    )

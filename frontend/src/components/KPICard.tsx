@@ -63,13 +63,16 @@ export default function KPICard({
       <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-700"
            style={{ background: 'radial-gradient(circle, rgba(200,16,46,0.18) 0%, transparent 70%)' }} />
 
-      <div className="relative p-5">
-        <div className="flex items-start justify-between gap-3">
+      <div className="relative p-4">
+        <div className="flex flex-col gap-3">
+          <div className={`self-start w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${tone.iconBg} ${tone.glow} group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}>
+            <Icon size={17} strokeWidth={2.2} />
+          </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 leading-tight">
               {title}
             </p>
-            <p className={`text-3xl font-display font-extrabold mt-1.5 tracking-tight ${alert ? 'text-primary' : 'text-elegant-black'}`}>
+            <p className={`text-2xl font-display font-extrabold mt-1 tracking-tight leading-none ${alert ? 'text-primary' : 'text-elegant-black'}`}>
               <AnimatedCounter value={value} suffix={suffix} />
             </p>
             {trend !== undefined && (
@@ -80,9 +83,6 @@ export default function KPICard({
                 {Math.abs(trend)}% ce mois
               </span>
             )}
-          </div>
-          <div className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${tone.iconBg} ${tone.glow} group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}>
-            <Icon size={22} strokeWidth={2.2} />
           </div>
         </div>
       </div>

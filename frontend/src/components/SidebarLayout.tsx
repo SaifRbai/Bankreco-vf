@@ -4,30 +4,39 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, User, FileText, LogOut, BarChart2, Users, Package,
   Shield, Briefcase, Menu, X, Moon, Sun, Star, Bell,
-  CheckCheck, UserPlus, AlertCircle, Sparkles,
+  CheckCheck, UserPlus, AlertCircle, Sparkles, CreditCard,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import { useThemeStore } from '../store/themeStore'
 import RoleBadge from './RoleBadge'
 
-type Role = 'client' | 'advisor' | 'admin'
+type Role = 'client' | 'client_societe' | 'advisor' | 'admin'
 
 const navLinks: Record<Role, { to: string; icon: typeof Home; labelKey: string }[]> = {
   client: [
-    { to: '/client/dashboard',              icon: Home,      labelKey: 'nav.dashboard'       },
-    { to: '/client/questionnaire',          icon: FileText,  labelKey: 'nav.questionnaire'   },
-    { to: '/client/profile',                icon: User,      labelKey: 'nav.my_profile'      },
-    { to: '/client/dashboard#recommendations', icon: Star,   labelKey: 'nav.recommendations' },
+    { to: '/client/dashboard',                 icon: Home,       labelKey: 'nav.dashboard'       },
+    { to: '/client/questionnaire',             icon: FileText,   labelKey: 'nav.questionnaire'   },
+    { to: '/client/profile',                   icon: User,       labelKey: 'nav.my_profile'      },
+    { to: '/client/dashboard#recommendations', icon: Star,       labelKey: 'nav.recommendations' },
+    { to: '/client/credit-offers',             icon: CreditCard, labelKey: 'nav.credit_offers'   },
+  ],
+  client_societe: [
+    { to: '/client/dashboard',             icon: Home,       labelKey: 'nav.dashboard'              },
+    { to: '/client/company-questionnaire', icon: FileText,   labelKey: 'nav.questionnaire'          },
+    { to: '/client/profile',               icon: User,       labelKey: 'nav.my_profile'             },
+    { to: '/client/credit-offers',         icon: CreditCard, labelKey: 'nav.credit_offers'          },
   ],
   advisor: [
     { to: '/advisor/portfolio', icon: Briefcase, labelKey: 'nav.portfolio' },
   ],
   admin: [
-    { to: '/admin/dashboard',   icon: BarChart2, labelKey: 'nav.statistics' },
-    { to: '/admin/users',       icon: Users,     labelKey: 'nav.users'      },
-    { to: '/admin/products',    icon: Package,   labelKey: 'nav.products'   },
-    { to: '/admin/audit-logs',  icon: Shield,    labelKey: 'nav.audit'      },
+    { to: '/admin/dashboard',             icon: BarChart2,  labelKey: 'nav.statistics'           },
+    { to: '/admin/users',                 icon: Users,      labelKey: 'nav.users'                },
+    { to: '/admin/products',              icon: Package,    labelKey: 'nav.products'              },
+    { to: '/admin/credit-offers',         icon: Briefcase,  labelKey: 'nav.credit_offers_mgmt'   },
+    { to: '/admin/credit-applications',   icon: CreditCard, labelKey: 'nav.credit_applications'  },
+    { to: '/admin/audit-logs',            icon: Shield,     labelKey: 'nav.audit'                },
   ],
 }
 
@@ -54,6 +63,9 @@ const sampleNotifs: Record<Role, NotifItem[]> = {
   client: [
     { id: 1, icon: Sparkles, titleKey: 'notif.reco_ready', detailKey: 'notif.reco_ready_detail', time: 'il y a 15 min', read: false },
   ],
+  client_societe: [
+    { id: 1, icon: CreditCard, titleKey: 'notif.credit_offers_ready', detailKey: 'notif.credit_offers_ready_detail', time: 'il y a 15 min', read: false },
+  ],
 }
 
 function LangToggle() {
@@ -62,7 +74,7 @@ function LangToggle() {
   return (
     <button
       onClick={() => i18n.changeLanguage(isFr ? 'en' : 'fr')}
-      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-deep-blue hover:bg-deep-blue hover:text-white hover:border-deep-blue transition-colors"
+      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141e30] text-xs font-bold text-deep-blue dark:text-slate-300 hover:bg-deep-blue hover:text-white hover:border-deep-blue transition-colors"
       title={isFr ? 'Switch to English' : 'Passer en Français'}
     >
       {isFr ? 'FR' : 'EN'}
@@ -175,7 +187,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
   )
 
   return (
-    <div className="flex min-h-screen bg-surface dark:bg-elegant-black">
+    <div className="flex min-h-screen bg-surface dark:bg-[#0b1220]">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex w-64 flex-col bg-gradient-deep flex-shrink-0 fixed h-full z-30 shadow-[10px_0_40px_-15px_rgba(11,23,38,0.35)]">
         <SidebarContent />
@@ -207,18 +219,18 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
       {/* Main content */}
       <div className="flex-1 lg:ml-64 flex flex-col min-h-screen">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-slate-200/70 px-4 lg:px-8 py-3.5 flex items-center gap-4">
+        <header className="sticky top-0 z-20 bg-white/80 dark:bg-[#0f1a2e]/95 backdrop-blur-xl border-b border-slate-200/70 dark:border-white/10 px-4 lg:px-8 py-3.5 flex items-center gap-4">
           <button onClick={() => setMobileOpen(true)}
-            className="lg:hidden w-10 h-10 rounded-xl bg-white border border-slate-200 text-deep-blue flex items-center justify-center hover:bg-deep-blue hover:text-white hover:border-deep-blue transition-colors"
+            className="lg:hidden w-10 h-10 rounded-xl bg-white dark:bg-[#141e30] border border-slate-200 dark:border-white/10 text-deep-blue dark:text-slate-300 flex items-center justify-center hover:bg-deep-blue hover:text-white hover:border-deep-blue transition-colors"
             aria-label={t('nav.open_menu')}>
             <Menu size={20} />
           </button>
 
           {/* Search */}
           <div className="hidden md:flex flex-1 max-w-md relative">
-            <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" /></svg>
+            <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 pointer-events-none w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" /></svg>
             <input type="search" placeholder={t('nav.search_placeholder')}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-elegant-black placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-white transition-all" />
+              className="w-full bg-slate-50 dark:bg-[#141e30] border border-slate-200 dark:border-white/10 rounded-xl pl-10 pr-4 py-2 text-sm text-elegant-black dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-white dark:focus:bg-[#0f1a2e] transition-all" />
           </div>
           <div className="md:hidden flex-1" />
 
@@ -229,11 +241,11 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
             {/* Notifications */}
             <div ref={notifRef} className="relative">
               <button onClick={() => setNotifsOpen((o) => !o)}
-                className="relative w-10 h-10 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-deep-blue hover:border-deep-blue/40 flex items-center justify-center transition-colors"
+                className="relative w-10 h-10 rounded-xl bg-white dark:bg-[#141e30] border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 hover:text-deep-blue hover:border-deep-blue/40 dark:hover:text-slate-200 dark:hover:border-white/25 flex items-center justify-center transition-colors"
                 aria-label={t('nav.notifications')} aria-expanded={notifsOpen}>
                 <Bell size={18} />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none ring-2 ring-white flex items-center justify-center animate-pulse-glow">
+                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none ring-2 ring-white dark:ring-[#141e30] flex items-center justify-center animate-pulse-glow">
                     {unreadCount}
                   </span>
                 )}
@@ -246,12 +258,12 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-80 rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden z-50"
+                    className="absolute right-0 mt-2 w-80 rounded-2xl bg-white dark:bg-[#0f1a2e] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden z-50"
                   >
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-white/08">
                       <div>
-                        <p className="text-sm font-semibold text-elegant-black">{t('nav.notifications')}</p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-sm font-semibold text-elegant-black dark:text-slate-100">{t('nav.notifications')}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           {unreadCount > 0
                             ? t('nav.unread_one', { count: unreadCount })
                             : t('nav.all_up_to_date')}
@@ -259,7 +271,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
                       </div>
                       {unreadCount > 0 && (
                         <button onClick={markAllRead}
-                          className="flex items-center gap-1 text-[11px] font-medium text-deep-blue hover:text-primary transition-colors duration-200">
+                          className="flex items-center gap-1 text-[11px] font-medium text-deep-blue dark:text-blue-300 hover:text-primary transition-colors duration-200">
                           <CheckCheck size={14} />
                           {t('nav.mark_all_read')}
                         </button>
@@ -268,22 +280,22 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
 
                     <ul className="max-h-80 overflow-y-auto">
                       {notifs.length === 0 ? (
-                        <li className="px-4 py-8 text-center text-sm text-slate-400">{t('nav.no_notifications')}</li>
+                        <li className="px-4 py-8 text-center text-sm text-slate-400 dark:text-slate-500">{t('nav.no_notifications')}</li>
                       ) : (
                         notifs.map((n) => {
                           const Icon = n.icon
                           return (
                             <li key={n.id}
-                              className={`px-4 py-3 border-b border-slate-50 last:border-0 hover:bg-slate-50 transition-colors cursor-pointer ${!n.read ? 'bg-primary/[0.03]' : ''}`}
+                              className={`px-4 py-3 border-b border-slate-50 dark:border-white/05 last:border-0 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors cursor-pointer ${!n.read ? 'bg-primary/[0.03] dark:bg-primary/[0.06]' : ''}`}
                               onClick={() => setNotifs((prev) => prev.map((x) => x.id === n.id ? { ...x, read: true } : x))}>
                               <div className="flex gap-3">
-                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${!n.read ? 'bg-primary/10 text-primary' : 'bg-slate-100 text-slate-400'}`}>
+                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${!n.read ? 'bg-primary/10 text-primary' : 'bg-slate-100 dark:bg-white/8 text-slate-400 dark:text-slate-500'}`}>
                                   <Icon size={16} />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-semibold text-elegant-black truncate">{t(n.titleKey)}</p>
-                                  <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{t(n.detailKey, n.detailParams)}</p>
-                                  <p className="text-[10px] text-slate-400 mt-1">{n.time}</p>
+                                  <p className="text-sm font-semibold text-elegant-black dark:text-slate-100 truncate">{t(n.titleKey)}</p>
+                                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">{t(n.detailKey, n.detailParams)}</p>
+                                  <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">{n.time}</p>
                                 </div>
                                 {!n.read && <span className="w-2 h-2 rounded-full bg-primary mt-1.5 flex-shrink-0" />}
                               </div>
@@ -298,13 +310,13 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
             </div>
 
             {/* User chip */}
-            <div className="hidden sm:flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white">
+            <div className="hidden sm:flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141e30]">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-deep-blue to-deep-blue-dark flex items-center justify-center text-white font-bold text-xs">
                 {initials}
               </div>
               <div className="leading-tight">
-                <p className="text-xs font-semibold text-elegant-black">{user.username}</p>
-                <p className="text-[10px] text-slate-500 capitalize">{user.role}</p>
+                <p className="text-xs font-semibold text-elegant-black dark:text-slate-200">{user.username}</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-500 capitalize">{user.role}</p>
               </div>
             </div>
           </div>

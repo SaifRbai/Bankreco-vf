@@ -45,10 +45,13 @@ def advisor_dashboard(request):
 
 # --- API VIEWS ---
 
+import csv
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.shortcuts import get_object_or_404
+from django.http import HttpResponse
+from django.views import View
 from apps.accounts.models import Client, BankAdvisor, User
 from apps.profiles.models import FinancialProfile
 from apps.recommendations.models import Recommendation, ClientSegment
@@ -121,6 +124,116 @@ class AdvisorClientDetailView(APIView):
                 "acceptance_rate": acceptance_rate,
             },
         })
+
+class AdvisorClientNoteListCreateView(APIView):
+    """GET/POST /api/advisor/clients/{client_id}/notes/"""
+    permission_classes = [IsAdvisorRole]
+
+    def get(self, request, client_id):
+        advisor = get_object_or_404(BankAdvisor, user=request.user)
+        get_object_or_404(Client, id=client_id, advisor=advisor)
+        notes = ClientNote.objects.filter(advisor=advisor, client_id=client_id)
+        data = [
+            {
+                'id': n.id,
+                'content': n.content,
+                'created_at': n.created_at.isoformat(),
+                'updated_at': n.updated_at.isoformat(),
+            }
+            for n in notes
+        ]
+        return Response(data)
+
+    def post(self, request, client_id):
+        advisor = get_object_or_404(BankAdvisor, user=request.user)
+        get_object_or_404(Client, id=client_id, advisor=advisor)
+        content = request.data.get('content', '').strip()
+        if not content:
+            return Response({'error': 'Le contenu est obligatoire.'}, status=status.HTTP_400_BAD_REQUEST)
+        note = ClientNote.objects.create(advisor=advisor, client_id=client_id, content=content)
+        return Response(
+            {
+                'id': note.id,
+                'content': note.content,
+                'created_at': note.created_at.isoformat(),
+                'updated_at': note.updated_at.isoformat(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdvisorClientNoteDeleteView(APIView):
+    """DELETE /api/advisor/clients/{client_id}/notes/{note_id}/"""
+    permission_classes = [IsAdvisorRole]
+
+    def delete(self, request, client_id, note_id):
+        advisor = get_object_or_404(BankAdvisor, user=request.user)
+        note = get_object_or_404(ClientNote, id=note_id, advisor=advisor, client_id=client_id)
+        note.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdvisorClientSegmentHistoryView(APIView):
+    """GET /api/advisor/clients/{client_id}/segment-history/ — évolution du segment ML."""
+    permission_classes = [IsAdvisorRole]
+
+    def get(self, request, client_id):
+        from apps.recommendations.models import SegmentHistory
+        advisor = get_object_or_404(BankAdvisor, user=request.user)
+        client = get_object_or_404(Client, id=client_id, advisor=advisor)
+        history = (
+            SegmentHistory.objects
+            .filter(client=client)
+            .select_related('previous_segment', 'new_segment')
+            .order_by('-changed_at')[:50]
+        )
+        data = [
+            {
+                'id': h.id,
+                'previous_segment': h.previous_segment.label if h.previous_segment else None,
+                'new_segment': h.new_segment.label,
+                'changed_at': h.changed_at.isoformat(),
+            }
+            for h in history
+        ]
+        return Response(data)
+
+
+class AdvisorManualRecommendationView(APIView):
+    """POST /api/advisor/clients/{client_id}/recommend/ — pousse une reco manuelle."""
+    permission_classes = [IsAdvisorRole]
+
+    def post(self, request, client_id):
+        from apps.products.models import BankProduct
+        advisor = get_object_or_404(BankAdvisor, user=request.user)
+        client = get_object_or_404(Client, id=client_id, advisor=advisor)
+
+        product_id = request.data.get('product_id')
+        justification = request.data.get('justification', '').strip()
+
+        if not product_id:
+            return Response({'error': 'product_id est obligatoire.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not justification:
+            return Response({'error': 'La justification est obligatoire.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        product = get_object_or_404(BankProduct, id=product_id, is_active=True)
+
+        reco = Recommendation.objects.create(
+            client=client,
+            product=product,
+            score_relevance=1.0,
+            justification=justification,
+            statut='pending',
+        )
+
+        return Response({
+            'id': reco.id,
+            'product': product.nom,
+            'justification': reco.justification,
+            'statut': reco.statut,
+            'date_generation': reco.date_generation,
+        }, status=status.HTTP_201_CREATED)
+
 
 class AdvisorPortfolioStatsView(APIView):
     """GET /api/advisor/stats/ — KPIs sur le portefeuille du conseiller connecté."""
@@ -270,7 +383,48 @@ class AdminStatsView(APIView):
             ]
         }
 
-        cache.set(cache_key, stats, 300)  # 5 minutes
+        # Credit applications
+        from apps.credits.models import CreditApplication
+        credit_total = CreditApplication.objects.count()
+        credit_pending = CreditApplication.objects.filter(status='pending').count()
+        credit_approved = CreditApplication.objects.filter(status='approved').count()
+        credit_rejected = CreditApplication.objects.filter(status='rejected').count()
+
+        stats = {
+            "users": {
+                "total": users_total,
+                "by_role": users_by_role,
+                "active_last_30d": users_active_30d,
+                "locked": users_locked
+            },
+            "products": {
+                "total": products_total,
+                "active": products_active,
+                "by_type": products_by_type
+            },
+            "recommendations": {
+                "total_generated": recommendations_total,
+                "by_status": recommendations_by_status,
+                "acceptance_rate": round(acceptance_rate, 2)
+            },
+            "segments": {
+                "total": segments_total,
+                "distribution": segments_distribution
+            },
+            "top_recommended_products": [
+                {"product_id": item['product__id'], "nom": item['product__nom'], "count": item['count']}
+                for item in top_products
+            ],
+            "credit_applications": {
+                "total": credit_total,
+                "pending": credit_pending,
+                "approved": credit_approved,
+                "rejected": credit_rejected,
+            },
+        }
+
+        # TTL court : le dashboard admin fait du polling toutes les 30 s (temps réel)
+        cache.set(cache_key, stats, 30)
         return Response(stats)
 
 
@@ -281,7 +435,7 @@ from apps.accounts.serializers import (
     UserListSerializer, CreateUserSerializer,
     UpdateUserSerializer, ChangeRoleSerializer, AuditLogSerializer
 )
-from apps.accounts.models import Administrator, AuditLog
+from apps.accounts.models import Administrator, AuditLog, LoginHistory, ClientNote
 from apps.accounts.utils import generate_temp_password, send_account_creation_email
 from rest_framework.pagination import PageNumberPagination
 
@@ -318,6 +472,44 @@ class AdminUserListView(generics.ListAPIView):
         return qs
 
 
+class AdminUsersExportView(View):
+    """GET /api/admin/users/export/csv/ — exporte les utilisateurs filtrés en CSV"""
+
+    def get(self, request):
+        if not request.user.is_authenticated or getattr(request.user, 'role', None) != 'admin':
+            return HttpResponse(status=403)
+
+        qs = User.objects.select_related('client_profile', 'advisor_profile').order_by('-created_at')
+
+        role = request.GET.get('role')
+        if role:
+            qs = qs.filter(role=role)
+
+        search = request.GET.get('search')
+        if search:
+            qs = qs.filter(Q(username__icontains=search) | Q(email__icontains=search))
+
+        is_active = request.GET.get('is_active')
+        if is_active is not None:
+            qs = qs.filter(is_active=is_active.lower() == 'true')
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+        response['Content-Disposition'] = 'attachment; filename="utilisateurs_bankreco.csv"'
+
+        writer = csv.writer(response)
+        writer.writerow(['Nom d\'utilisateur', 'Email', 'Rôle', 'Statut', 'Créé le'])
+        for user in qs:
+            writer.writerow([
+                user.username,
+                user.email,
+                user.get_role_display(),
+                'Actif' if user.is_active else 'Inactif',
+                user.created_at.strftime('%d/%m/%Y %H:%M'),
+            ])
+
+        return response
+
+
 class AdminUserCreateView(APIView):
     """POST /api/admin/users/create/ — crée un client ou un conseiller"""
     permission_classes = [IsAdminRole]
@@ -338,9 +530,37 @@ class AdminUserCreateView(APIView):
             must_change_password=True,
         )
 
-        if data['role'] == 'client':
+        if data['role'] in ('client', 'client_societe'):
             from apps.accounts.models import Client as ClientModel
-            ClientModel.objects.create(user=user, telephone=data.get('telephone', ''))
+            client = ClientModel.objects.create(user=user, telephone=data.get('telephone', ''))
+
+            # Save optional company profile fields
+            company_updates = {}
+            for field in ['company_age_years', 'annual_revenue', 'employee_count', 'primary_need']:
+                val = data.get(field)
+                if val is not None and val != '':
+                    setattr(client, field, val)
+                    company_updates[field] = val
+            sector_id = data.get('sector_id')
+            if sector_id:
+                try:
+                    from apps.credits.models import Sector
+                    client.sector = Sector.objects.get(pk=sector_id)
+                    company_updates['sector'] = client.sector
+                except Exception:
+                    pass
+            if company_updates:
+                client.save(update_fields=list(company_updates.keys()))
+
+            if data['role'] == 'client':
+                individual_updates = {}
+                for field in ['date_naissance', 'situation_familiale', 'situation_pro', 'revenus_net', 'nb_enfants']:
+                    val = data.get(field)
+                    if val is not None and val != '':
+                        setattr(client, field, val)
+                        individual_updates[field] = val
+                if individual_updates:
+                    client.save(update_fields=list(individual_updates.keys()))
         elif data['role'] == 'advisor':
             BankAdvisor.objects.create(
                 user=user,
@@ -473,7 +693,7 @@ class AdminUserChangeRoleView(APIView):
         user.is_staff = (new_role == 'admin')
         user.save()
 
-        if new_role == 'client' and not hasattr(user, 'client_profile'):
+        if new_role in ('client', 'client_societe') and not hasattr(user, 'client_profile'):
             from apps.accounts.models import Client as ClientModel
             ClientModel.objects.create(user=user)
         elif new_role == 'advisor' and not hasattr(user, 'advisor_profile'):
@@ -530,7 +750,7 @@ class AdminAssignAdvisorView(APIView):
 
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
-        if user.role != 'client':
+        if user.role not in ('client', 'client_societe'):
             return Response(
                 {"detail": "Seul un client peut être assigné à un conseiller."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -596,4 +816,169 @@ class AdminAuditLogView(generics.ListAPIView):
         action = self.request.query_params.get('action')
         if action:
             qs = qs.filter(action=action)
+        date_from = self.request.query_params.get('date_from')
+        if date_from:
+            qs = qs.filter(timestamp__date__gte=date_from)
+        date_to = self.request.query_params.get('date_to')
+        if date_to:
+            qs = qs.filter(timestamp__date__lte=date_to)
+        admin_search = self.request.query_params.get('admin')
+        if admin_search:
+            qs = qs.filter(admin__username__icontains=admin_search)
         return qs
+
+
+class AdminUserLoginHistoryView(APIView):
+    """GET /api/admin/users/{pk}/login-history/ — 50 dernières connexions."""
+    permission_classes = [IsAdminRole]
+
+    def get(self, request, pk):
+        get_object_or_404(User, pk=pk)
+        history = LoginHistory.objects.filter(user_id=pk).order_by('-timestamp')[:50]
+        data = [
+            {
+                'id': h.id,
+                'ip_address': h.ip_address,
+                'user_agent': h.user_agent,
+                'timestamp': h.timestamp.isoformat(),
+                'success': h.success,
+            }
+            for h in history
+        ]
+        return Response(data)
+
+
+# --- API DEMANDES DE CRÉDIT (Admin) ---
+
+from apps.credits.models import CreditApplication
+from apps.credits.serializers import AdminCreditApplicationSerializer
+
+
+class AdminCreditApplicationsView(generics.ListAPIView):
+    """GET /api/admin/credit-applications/ — liste toutes les demandes."""
+    serializer_class = AdminCreditApplicationSerializer
+    permission_classes = [IsAdminRole]
+    pagination_class = UserPagination
+
+    def get_queryset(self):
+        qs = CreditApplication.objects.select_related(
+            'company__user', 'company__sector', 'offer'
+        ).order_by('-created_at')
+
+        status_filter = self.request.query_params.get('status')
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+
+        search = self.request.query_params.get('search')
+        if search:
+            qs = qs.filter(
+                Q(company__user__username__icontains=search) |
+                Q(company__user__email__icontains=search) |
+                Q(offer__title__icontains=search)
+            )
+
+        return qs
+
+
+class AdminCreditApplicationStatusView(APIView):
+    """PATCH /api/admin/credit-applications/{pk}/ — approuver ou rejeter."""
+    permission_classes = [IsAdminRole]
+
+    def patch(self, request, pk):
+        application = get_object_or_404(CreditApplication, pk=pk)
+        new_status = request.data.get('status')
+        if new_status not in ('pending', 'approved', 'rejected'):
+            return Response(
+                {'detail': 'Statut invalide. Valeurs acceptées : pending, approved, rejected.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        application.status = new_status
+        application.save(update_fields=['status'])
+        return Response(AdminCreditApplicationSerializer(application).data)
+
+
+# --- API OFFRES DE CRÉDIT (Admin CRUD) ---
+
+from apps.credits.models import CreditOffer, Sector
+from apps.credits.serializers import CreditOfferSerializer, CreditOfferWriteSerializer, SectorSerializer
+
+
+class AdminCreditOfferListCreateView(APIView):
+    """GET /api/admin/credit-offers/ — liste | POST — créer."""
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        offers = CreditOffer.objects.prefetch_related('sectors').all()
+        return Response(CreditOfferSerializer(offers, many=True).data)
+
+    def post(self, request):
+        ser = CreditOfferWriteSerializer(data=request.data)
+        if ser.is_valid():
+            offer = ser.save()
+            AuditLog.objects.create(
+                admin=request.user, action='create_product', target_user='-',
+                detail=f"Offre de crédit créée : {offer.title}",
+            )
+            return Response(CreditOfferSerializer(offer).data, status=status.HTTP_201_CREATED)
+        return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AdminCreditOfferDetailView(APIView):
+    """GET/PATCH/DELETE /api/admin/credit-offers/{pk}/."""
+    permission_classes = [IsAdminRole]
+
+    def get(self, request, pk):
+        offer = get_object_or_404(CreditOffer.objects.prefetch_related('sectors'), pk=pk)
+        return Response(CreditOfferSerializer(offer).data)
+
+    def patch(self, request, pk):
+        offer = get_object_or_404(CreditOffer, pk=pk)
+        ser = CreditOfferWriteSerializer(offer, data=request.data, partial=True)
+        if ser.is_valid():
+            offer = ser.save()
+            AuditLog.objects.create(
+                admin=request.user, action='update_product', target_user='-',
+                detail=f"Offre de crédit modifiée : {offer.title}",
+            )
+            return Response(CreditOfferSerializer(offer).data)
+        return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        offer = get_object_or_404(CreditOffer, pk=pk)
+        title = offer.title
+        offer.delete()
+        AuditLog.objects.create(
+            admin=request.user, action='delete_product', target_user='-',
+            detail=f"Offre de crédit supprimée : {title}",
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminSectorListCreateView(APIView):
+    """GET /api/admin/sectors/ — liste | POST — créer."""
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        return Response(SectorSerializer(Sector.objects.all(), many=True).data)
+
+    def post(self, request):
+        ser = SectorSerializer(data=request.data)
+        if ser.is_valid():
+            return Response(SectorSerializer(ser.save()).data, status=status.HTTP_201_CREATED)
+        return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AdminSectorDetailView(APIView):
+    """PATCH/DELETE /api/admin/sectors/{pk}/."""
+    permission_classes = [IsAdminRole]
+
+    def patch(self, request, pk):
+        sector = get_object_or_404(Sector, pk=pk)
+        ser = SectorSerializer(sector, data=request.data, partial=True)
+        if ser.is_valid():
+            return Response(SectorSerializer(ser.save()).data)
+        return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, pk):
+        get_object_or_404(Sector, pk=pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

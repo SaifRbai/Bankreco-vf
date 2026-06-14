@@ -1,10 +1,17 @@
 from django.contrib import admin
-from .models import ClientSegment, Recommendation
+from .models import ClientSegment, Recommendation, SegmentHistory
 
 
 @admin.register(ClientSegment)
 class ClientSegmentAdmin(admin.ModelAdmin):
     list_display = ('label', 'description')
+
+
+@admin.register(SegmentHistory)
+class SegmentHistoryAdmin(admin.ModelAdmin):
+    list_display = ('client', 'previous_segment', 'new_segment', 'changed_at')
+    list_filter = ('new_segment',)
+    search_fields = ('client__user__username',)
 
 
 @admin.register(Recommendation)

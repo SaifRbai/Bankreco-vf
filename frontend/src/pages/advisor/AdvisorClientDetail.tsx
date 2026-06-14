@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft, User, Briefcase, TrendingUp, Star,
-  Target, History,
+  Target, History, MessageSquarePlus, Trash2, StickyNote, Send, GitCompareArrows,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
@@ -72,6 +72,20 @@ function SkeletonDetail() {
   )
 }
 
+interface ClientNote {
+  id: number
+  content: string
+  created_at: string
+  updated_at: string
+}
+
+interface SegmentChange {
+  id: number
+  previous_segment: string | null
+  new_segment: string
+  changed_at: string
+}
+
 export default function AdvisorClientDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -81,6 +95,21 @@ export default function AdvisorClientDetail() {
   const [data, setData] = useState<ClientDetailData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  // Évolution du segment ML
+  const [segmentHistory, setSegmentHistory] = useState<SegmentChange[]>([])
+
+  // CRM Notes
+  const [notes, setNotes] = useState<ClientNote[]>([])
+  const [noteInput, setNoteInput] = useState('')
+  const [addingNote, setAddingNote] = useState(false)
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+
+  // Recommandation manuelle
+  const [products, setProducts] = useState<{ id: number; nom: string; type: string }[]>([])
+  const [manualProductId, setManualProductId] = useState('')
+  const [manualJustification, setManualJustification] = useState('')
+  const [sendingReco, setSendingReco] = useState(false)
 
   async function fetchClient() {
     if (!id) return
@@ -99,6 +128,66 @@ export default function AdvisorClientDetail() {
 
   useEffect(() => { fetchClient() }, [id])
 
+  useEffect(() => {
+    if (id) {
+      adminApi.getClientNotes(Number(id))
+        .then((r) => setNotes(r.data))
+        .catch(() => {})
+      adminApi.getClientSegmentHistory(Number(id))
+        .then((r) => setSegmentHistory(r.data))
+        .catch(() => {})
+    }
+  }, [id])
+
+  useEffect(() => {
+    adminApi.listActiveProducts()
+      .then((r) => setProducts(r.data?.results ?? r.data))
+      .catch(() => {})
+  }, [])
+
+  async function handleAddNote() {
+    const content = noteInput.trim()
+    if (!content || !id) return
+    setAddingNote(true)
+    try {
+      const res = await adminApi.addClientNote(Number(id), content)
+      setNotes((prev) => [res.data, ...prev])
+      setNoteInput('')
+      push(t('advisor_notes.toast_added'), 'success')
+    } catch {
+      push(t('advisor_notes.toast_err'), 'error')
+    } finally {
+      setAddingNote(false)
+    }
+  }
+
+  async function handleManualRecommend() {
+    if (!id || !manualProductId || !manualJustification.trim()) return
+    setSendingReco(true)
+    try {
+      await adminApi.pushManualRecommendation(Number(id), Number(manualProductId), manualJustification.trim())
+      setManualProductId('')
+      setManualJustification('')
+      push('Recommandation envoyée avec succès.', 'success')
+      fetchClient()
+    } catch {
+      push('Erreur lors de l\'envoi de la recommandation.', 'error')
+    } finally {
+      setSendingReco(false)
+    }
+  }
+
+  async function handleDeleteNote(noteId: number) {
+    if (!id) return
+    try {
+      await adminApi.deleteClientNote(Number(id), noteId)
+      setNotes((prev) => prev.filter((n) => n.id !== noteId))
+      push(t('advisor_notes.toast_deleted'), 'success')
+    } catch {
+      push(t('advisor_notes.toast_err'), 'error')
+    }
+  }
+
   const profile    = data?.financial_profile ?? null
   const client     = data?.client ?? null
   const recos      = data?.top_recommendations ?? []
@@ -110,12 +199,22 @@ export default function AdvisorClientDetail() {
       <PageTransition>
         <div className="max-w-5xl mx-auto pb-10 space-y-5">
 
-          <button
-            onClick={() => navigate('/advisor/portfolio')}
-            className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-amber-800 transition-colors"
-          >
-            <ArrowLeft size={16} /> {t('client_detail.btn_back')}
-          </button>
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => navigate('/advisor/portfolio')}
+              className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-amber-800 transition-colors no-print"
+            >
+              <ArrowLeft size={16} /> {t('client_detail.btn_back')}
+            </button>
+            {data && client && (
+              <button
+                onClick={() => window.print()}
+                className="no-print flex items-center gap-1.5 text-sm border border-modern-gray rounded-xl px-3 py-1.5 bg-white hover:bg-surface transition-colors text-gray-600"
+              >
+                <span>⬇</span> Télécharger PDF
+              </button>
+            )}
+          </div>
 
           {loading ? (
             <SkeletonDetail />
@@ -282,7 +381,7 @@ export default function AdvisorClientDetail() {
                 </div>
 
                 {/* Right column */}
-                <div>
+                <div className="space-y-4">
                   <Section title={t('client_detail.section_ml')} icon={Star}>
                     {recos.length === 0 ? (
                       <div className="py-6 text-center">
@@ -314,6 +413,44 @@ export default function AdvisorClientDetail() {
                               <ScoreBar score={reco.score_relevance} />
                             </div>
                             <p className="text-xs text-gray-500 line-clamp-2 italic">{reco.justification}</p>
+                          </motion.div>
+                        ))}
+                      </div>
+                    )}
+                  </Section>
+
+                  {/* Évolution du segment ML */}
+                  <Section title={t('segment_history.title')} icon={GitCompareArrows}>
+                    {segmentHistory.length === 0 ? (
+                      <p className="text-sm text-gray-400 text-center py-4">{t('segment_history.empty')}</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {segmentHistory.map((change, idx) => (
+                          <motion.div
+                            key={change.id}
+                            initial={{ opacity: 0, x: 10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: idx * 0.06 }}
+                            className="flex items-start gap-3"
+                          >
+                            <div className="flex flex-col items-center flex-shrink-0 pt-1">
+                              <span className={`w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-amber-800' : 'bg-modern-gray'}`} />
+                              {idx < segmentHistory.length - 1 && <span className="w-px h-8 bg-modern-gray" />}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap text-sm">
+                                {change.previous_segment ? (
+                                  <>
+                                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500 line-through">{change.previous_segment}</span>
+                                    <span className="text-gray-400">→</span>
+                                  </>
+                                ) : (
+                                  <span className="text-xs text-gray-400 italic">{t('segment_history.initial')}</span>
+                                )}
+                                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-800 text-white">{change.new_segment}</span>
+                              </div>
+                              <p className="text-[10px] text-gray-400 mt-1">{formatDateFR(change.changed_at)}</p>
+                            </div>
                           </motion.div>
                         ))}
                       </div>
@@ -357,6 +494,95 @@ export default function AdvisorClientDetail() {
                   </div>
                 </Section>
               )}
+
+              {/* Recommandation manuelle */}
+              <Section title="Recommandation manuelle" icon={Send}>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-xs text-gray-500 block mb-1">Produit bancaire</label>
+                    <select
+                      value={manualProductId}
+                      onChange={(e) => setManualProductId(e.target.value)}
+                      className="form-input text-sm"
+                    >
+                      <option value="">— Sélectionner un produit —</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>{p.nom} ({p.type})</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 block mb-1">Justification</label>
+                    <textarea
+                      value={manualJustification}
+                      onChange={(e) => setManualJustification(e.target.value)}
+                      rows={3}
+                      placeholder="Expliquez pourquoi ce produit correspond au profil du client..."
+                      className="form-input resize-none text-sm"
+                    />
+                  </div>
+                  <button
+                    onClick={handleManualRecommend}
+                    disabled={sendingReco || !manualProductId || !manualJustification.trim()}
+                    className="flex items-center gap-2 btn-primary px-4 py-2 text-sm disabled:opacity-50"
+                  >
+                    <Send size={14} />
+                    {sendingReco ? 'Envoi...' : 'Pousser la recommandation'}
+                  </button>
+                </div>
+              </Section>
+
+              {/* CRM Notes */}
+              <Section title={t('advisor_notes.section_title')} icon={StickyNote}>
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <textarea
+                      ref={noteRef}
+                      value={noteInput}
+                      onChange={(e) => setNoteInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleAddNote() }}
+                      rows={2}
+                      placeholder={t('advisor_notes.placeholder')}
+                      className="flex-1 form-input resize-none text-sm"
+                    />
+                    <button
+                      onClick={handleAddNote}
+                      disabled={addingNote || !noteInput.trim()}
+                      className="flex-shrink-0 flex items-center gap-1.5 btn-primary px-4 py-2 text-sm disabled:opacity-50 self-end"
+                    >
+                      <MessageSquarePlus size={15} />
+                      {addingNote ? t('advisor_notes.btn_adding') : t('advisor_notes.btn_add')}
+                    </button>
+                  </div>
+                  {notes.length === 0 ? (
+                    <p className="text-sm text-gray-400 text-center py-4">{t('advisor_notes.no_notes')}</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {notes.map((note) => (
+                        <motion.div
+                          key={note.id}
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="flex gap-3 p-3 rounded-xl bg-surface border border-modern-gray group"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm text-gray-700 whitespace-pre-wrap break-words">{note.content}</p>
+                            <p className="text-[10px] text-gray-400 mt-1">
+                              {new Intl.DateTimeFormat('fr-TN', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Africa/Tunis' }).format(new Date(note.created_at))}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => handleDeleteNote(note.id)}
+                            className="text-gray-300 hover:text-primary transition-colors flex-shrink-0 opacity-0 group-hover:opacity-100"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </Section>
 
             </motion.div>
           ) : null}

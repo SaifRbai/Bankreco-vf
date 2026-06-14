@@ -1,28 +1,49 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
-import { UserPlus, ArrowLeft, CheckCircle, RotateCcw } from 'lucide-react'
+import { UserPlus, ArrowLeft, CheckCircle, RotateCcw, Building2, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
 import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
+import { creditsApi, type Sector } from '../../api/credits'
+
+const NEEDS = [
+  { value: 'investissement', label: 'Investissement' },
+  { value: 'trésorerie', label: 'Trésorerie' },
+  { value: 'équipement', label: 'Équipement' },
+  { value: 'immobilier', label: 'Immobilier' },
+  { value: 'export', label: 'Export' },
+]
 
 const baseSchema = z.object({
-  username:          z.string().min(3, 'Min 3 caractères').max(50),
-  email:             z.string().email('Email invalide'),
-  role:              z.enum(['client', 'advisor', 'admin']),
-  telephone:         z.string().optional(),
-  date_naissance:    z.string().optional(),
+  username:            z.string().min(3, 'Min 3 caractères').max(50),
+  email:               z.string().email('Email invalide'),
+  role:                z.enum(['client', 'client_societe', 'advisor', 'admin']),
+  telephone:           z.string().optional(),
+  client_type:         z.enum(['individual', 'company']).default('individual'),
+
+  // Individual fields
+  date_naissance:      z.string().optional(),
   situation_familiale: z.enum(['single', 'married', 'divorced', 'widowed']).optional(),
-  situation_pro:     z.enum(['employed', 'self_employed', 'unemployed', 'retired', 'student']).optional(),
-  revenus_net:       z.coerce.number().positive().optional().or(z.literal('')),
-  nb_enfants:        z.coerce.number().min(0).optional().or(z.literal('')),
-  matricule:         z.string().optional(),
-  branch:            z.string().optional(),
+  situation_pro:       z.enum(['employed', 'self_employed', 'unemployed', 'retired', 'student']).optional(),
+  revenus_net:         z.coerce.number().positive().optional().or(z.literal('')),
+  nb_enfants:          z.coerce.number().min(0).optional().or(z.literal('')),
+
+  // Advisor fields
+  matricule:           z.string().optional(),
+  branch:              z.string().optional(),
+
+  // Company profile fields
+  sector_id:           z.coerce.number().positive().optional().or(z.literal('')),
+  company_age_years:   z.coerce.number().min(0).optional().or(z.literal('')),
+  annual_revenue:      z.coerce.number().min(0).optional().or(z.literal('')),
+  employee_count:      z.coerce.number().min(0).optional().or(z.literal('')),
+  primary_need:        z.string().optional(),
 })
 
 type FormData = z.infer<typeof baseSchema>
@@ -34,30 +55,56 @@ export default function CreateUserPage() {
   const { t } = useTranslation()
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState<SuccessState | null>(null)
+  const [sectors, setSectors] = useState<Sector[]>([])
 
-  const { register, handleSubmit, watch, reset, formState: { errors } } = useForm<FormData>({
+  useEffect(() => {
+    creditsApi.getSectors().then(res => setSectors(res.data)).catch(() => {})
+  }, [])
+
+  const { register, handleSubmit, watch, reset, setValue, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(baseSchema),
-    defaultValues: { role: 'client' },
+    defaultValues: { role: 'client', client_type: 'individual' },
   })
 
   const role = watch('role')
+  const clientType = watch('client_type')
+
 
   async function onSubmit(data: FormData) {
     setSubmitting(true)
     try {
+      const effectiveRole =
+        data.role === 'client' && data.client_type === 'company' ? 'client_societe' : data.role
+
       const payload: Record<string, unknown> = {
         username: data.username,
         email: data.email,
-        role: data.role,
+        role: effectiveRole,
       }
       if (data.telephone) payload.telephone = data.telephone
 
       if (data.role === 'client') {
-        if (data.date_naissance) payload.date_naissance = data.date_naissance
-        if (data.situation_familiale) payload.situation_familiale = data.situation_familiale
-        if (data.situation_pro) payload.situation_pro = data.situation_pro
-        if (data.revenus_net !== '' && data.revenus_net !== undefined) payload.revenus_net = data.revenus_net
-        if (data.nb_enfants !== '' && data.nb_enfants !== undefined) payload.nb_enfants = data.nb_enfants
+        if (data.client_type === 'individual') {
+          if (data.date_naissance) payload.date_naissance = data.date_naissance
+          if (data.situation_familiale) payload.situation_familiale = data.situation_familiale
+          if (data.situation_pro) payload.situation_pro = data.situation_pro
+          if (data.revenus_net !== '' && data.revenus_net !== undefined) payload.revenus_net = data.revenus_net
+          if (data.nb_enfants !== '' && data.nb_enfants !== undefined) payload.nb_enfants = data.nb_enfants
+        } else {
+          if (data.sector_id !== '' && data.sector_id !== undefined) payload.sector_id = data.sector_id
+          if (data.company_age_years !== '' && data.company_age_years !== undefined) payload.company_age_years = data.company_age_years
+          if (data.annual_revenue !== '' && data.annual_revenue !== undefined) payload.annual_revenue = data.annual_revenue
+          if (data.employee_count !== '' && data.employee_count !== undefined) payload.employee_count = data.employee_count
+          if (data.primary_need) payload.primary_need = data.primary_need
+        }
+      }
+
+      if (data.role === 'client_societe') {
+        if (data.sector_id !== '' && data.sector_id !== undefined) payload.sector_id = data.sector_id
+        if (data.company_age_years !== '' && data.company_age_years !== undefined) payload.company_age_years = data.company_age_years
+        if (data.annual_revenue !== '' && data.annual_revenue !== undefined) payload.annual_revenue = data.annual_revenue
+        if (data.employee_count !== '' && data.employee_count !== undefined) payload.employee_count = data.employee_count
+        if (data.primary_need) payload.primary_need = data.primary_need
       }
 
       if (data.role === 'advisor') {
@@ -173,44 +220,143 @@ export default function CreateUserPage() {
                     className="overflow-hidden"
                   >
                     <div className="border-t border-modern-gray pt-4 space-y-4">
-                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t('create_user.section_client')}</p>
-                      <div className="grid grid-cols-2 gap-4">
+                      {/* Toggle individual/company — only for role=client */}
+                      {role === 'client' && (
                         <div>
-                          <label className="form-label">{t('create_user.field_dob')}</label>
-                          <input type="date" {...register('date_naissance')} className="form-input" />
+                          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                            {t('create_user.section_client_type')}
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setValue('client_type', 'individual')}
+                              className={`flex items-center gap-2 flex-1 justify-center px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+                                clientType === 'individual'
+                                  ? 'bg-deep-blue text-white border-deep-blue'
+                                  : 'bg-white text-gray-600 border-gray-200 hover:border-deep-blue hover:text-deep-blue'
+                              }`}
+                            >
+                              <User size={15} />
+                              {t('create_user.client_type_individual')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setValue('client_type', 'company')}
+                              className={`flex items-center gap-2 flex-1 justify-center px-4 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+                                clientType === 'company'
+                                  ? 'bg-deep-blue text-white border-deep-blue'
+                                  : 'bg-white text-gray-600 border-gray-200 hover:border-deep-blue hover:text-deep-blue'
+                              }`}
+                            >
+                              <Building2 size={15} />
+                              {t('create_user.client_type_company')}
+                            </button>
+                          </div>
                         </div>
-                        <div>
-                          <label className="form-label">{t('create_user.field_children')}</label>
-                          <input type="number" min={0} {...register('nb_enfants')} className="form-input" placeholder="0" />
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="form-label">{t('create_user.field_family')}</label>
-                          <select {...register('situation_familiale')} className="form-input">
-                            <option value="">{t('common.select_placeholder')}</option>
-                            <option value="single">{t('family_status.single')}</option>
-                            <option value="married">{t('family_status.married')}</option>
-                            <option value="divorced">{t('family_status.divorced')}</option>
-                            <option value="widowed">{t('family_status.widowed')}</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="form-label">{t('create_user.field_job')}</label>
-                          <select {...register('situation_pro')} className="form-input">
-                            <option value="">{t('common.select_placeholder')}</option>
-                            <option value="employed">{t('job_status.employed')}</option>
-                            <option value="self_employed">{t('job_status.self_employed')}</option>
-                            <option value="unemployed">{t('job_status.unemployed')}</option>
-                            <option value="retired">{t('job_status.retired')}</option>
-                            <option value="student">{t('job_status.student')}</option>
-                          </select>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="form-label">{t('create_user.field_income')}</label>
-                        <input type="number" min={0} {...register('revenus_net')} className="form-input" placeholder={t('create_user.field_income_ph')} />
-                      </div>
+                      )}
+
+                      <AnimatePresence mode="wait">
+                        {clientType === 'individual' && (
+                          <motion.div
+                            key="individual"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden space-y-4"
+                          >
+                            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                              {t('create_user.section_client')}
+                            </p>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="form-label">{t('create_user.field_dob')}</label>
+                                <input type="date" {...register('date_naissance')} className="form-input" />
+                              </div>
+                              <div>
+                                <label className="form-label">{t('create_user.field_children')}</label>
+                                <input type="number" min={0} {...register('nb_enfants')} className="form-input" placeholder="0" />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="form-label">{t('create_user.field_family')}</label>
+                                <select {...register('situation_familiale')} className="form-input">
+                                  <option value="">{t('common.select_placeholder')}</option>
+                                  <option value="single">{t('family_status.single')}</option>
+                                  <option value="married">{t('family_status.married')}</option>
+                                  <option value="divorced">{t('family_status.divorced')}</option>
+                                  <option value="widowed">{t('family_status.widowed')}</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="form-label">{t('create_user.field_job')}</label>
+                                <select {...register('situation_pro')} className="form-input">
+                                  <option value="">{t('common.select_placeholder')}</option>
+                                  <option value="employed">{t('job_status.employed')}</option>
+                                  <option value="self_employed">{t('job_status.self_employed')}</option>
+                                  <option value="unemployed">{t('job_status.unemployed')}</option>
+                                  <option value="retired">{t('job_status.retired')}</option>
+                                  <option value="student">{t('job_status.student')}</option>
+                                </select>
+                              </div>
+                            </div>
+                            <div>
+                              <label className="form-label">{t('create_user.field_income')}</label>
+                              <input type="number" min={0} {...register('revenus_net')} className="form-input" placeholder={t('create_user.field_income_ph')} />
+                            </div>
+                          </motion.div>
+                        )}
+
+                        {clientType === 'company' && (
+                          <motion.div
+                            key="company"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            className="overflow-hidden space-y-4"
+                          >
+                            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                              {t('create_user.section_company')}
+                            </p>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="col-span-2">
+                                <label className="form-label">{t('create_user.field_sector')}</label>
+                                <select {...register('sector_id')} className="form-input">
+                                  <option value="">{t('create_user.field_sector_ph')}</option>
+                                  {sectors.map(s => (
+                                    <option key={s.id} value={s.id}>{s.name}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="form-label">{t('create_user.field_company_age')}</label>
+                                <input type="number" min={0} {...register('company_age_years')} className="form-input" placeholder="ex: 5" />
+                              </div>
+                              <div>
+                                <label className="form-label">{t('create_user.field_employee_count')}</label>
+                                <input type="number" min={0} {...register('employee_count')} className="form-input" placeholder="ex: 20" />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <label className="form-label">{t('create_user.field_annual_revenue')}</label>
+                                <input type="number" min={0} {...register('annual_revenue')} className="form-input" placeholder="ex: 500000" />
+                              </div>
+                              <div>
+                                <label className="form-label">{t('create_user.field_primary_need')}</label>
+                                <select {...register('primary_need')} className="form-input">
+                                  <option value="">{t('common.select_placeholder')}</option>
+                                  {NEEDS.map(n => (
+                                    <option key={n.value} value={n.value}>{n.label}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </motion.div>
                 )}

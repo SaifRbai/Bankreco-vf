@@ -15,6 +15,25 @@ class ClientSegment(models.Model):
         return self.label
 
 
+class SegmentHistory(models.Model):
+    """Trace chaque changement de segment ML d'un client dans le temps."""
+    client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name='segment_history')
+    previous_segment = models.ForeignKey(
+        ClientSegment, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+    new_segment = models.ForeignKey(ClientSegment, on_delete=models.CASCADE, related_name='+')
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Historique de Segment"
+        verbose_name_plural = "Historiques de Segments"
+        ordering = ['-changed_at']
+
+    def __str__(self):
+        prev = self.previous_segment.label if self.previous_segment else '—'
+        return f"{self.client.user.username}: {prev} → {self.new_segment.label}"
+
+
 class Recommendation(models.Model):
     STATUT_CHOICES = [
         ('pending', 'En attente'),

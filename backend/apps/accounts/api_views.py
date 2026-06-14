@@ -2,10 +2,11 @@ import re
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import User
+from .models import User, Client, BankAdvisor
+from .serializers import PublicRegisterSerializer
 
 
 def _validate_password_strength(password: str):
@@ -18,6 +19,78 @@ def _validate_password_strength(password: str):
     if not re.search(r'\d', password):
         errors.append("Le mot de passe doit contenir au moins un chiffre.")
     return errors
+
+
+class RegisterAPIView(APIView):
+    """
+    POST /api/auth/register/
+    Body: role + role-specific fields
+    Returns JWT tokens on success.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PublicRegisterSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        data = serializer.validated_data
+        role = data['role']
+
+        password_errors = _validate_password_strength(data['password'])
+        if password_errors:
+            return Response({'password': password_errors[0]}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.create_user(
+            email=data['email'],
+            username=data['username'],
+            password=data['password'],
+            role=role,
+            is_active=True,
+            must_change_password=False,
+        )
+
+        if role in ('client', 'client_societe'):
+            sector_obj = None
+            if data.get('sector_id'):
+                try:
+                    from apps.credits.models import Sector
+                    sector_obj = Sector.objects.get(pk=data['sector_id'])
+                except Exception:
+                    pass
+            Client.objects.create(
+                user=user,
+                telephone=data.get('telephone', ''),
+                date_naissance=data.get('date_naissance'),
+                address=data.get('address', ''),
+                fiscal_registration=data.get('fiscal_registration', ''),
+                sector=sector_obj,
+                primary_need=data.get('primary_need') or None,
+                company_age_years=data.get('company_age_years'),
+                annual_revenue=data.get('annual_revenue'),
+                employee_count=data.get('employee_count'),
+            )
+        elif role == 'advisor':
+            BankAdvisor.objects.create(
+                user=user,
+                matricule=data['matricule'],
+                branch=data['branch'],
+            )
+
+        refresh = RefreshToken.for_user(user)
+        refresh['user_id'] = user.id
+        refresh['username'] = user.username
+        refresh['role'] = user.role
+        refresh['must_change_password'] = False
+
+        return Response(
+            {
+                'detail': "Compte créé avec succès.",
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ChangePasswordAPIView(APIView):

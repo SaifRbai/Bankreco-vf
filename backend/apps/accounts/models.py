@@ -24,6 +24,7 @@ class UserManager(BaseUserManager):
 class User(AbstractBaseUser, PermissionsMixin):
     ROLE_CHOICES = [
         ('client', 'Client'),
+        ('client_societe', 'Client Société'),
         ('advisor', 'Conseiller Bancaire'),
         ('admin', 'Administrateur'),
     ]
@@ -53,7 +54,11 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_client(self):
-        return self.role == 'client'
+        return self.role in ('client', 'client_societe')
+
+    @property
+    def is_company(self):
+        return self.role == 'client_societe'
 
     @property
     def is_advisor(self):
@@ -81,6 +86,15 @@ class User(AbstractBaseUser, PermissionsMixin):
             self.save(update_fields=['failed_login_attempts', 'lockout_until'])
 
 
+COMPANY_NEED_CHOICES = [
+    ('investissement', 'Investissement'),
+    ('trésorerie', 'Trésorerie'),
+    ('équipement', 'Équipement'),
+    ('immobilier', 'Immobilier'),
+    ('export', 'Export'),
+]
+
+
 class Client(models.Model):
     SITUATION_FAMILIALE = [
         ('single', 'Célibataire'),
@@ -104,6 +118,18 @@ class Client(models.Model):
     nb_enfants = models.IntegerField(default=0)
     telephone = models.CharField(max_length=20, blank=True)
     advisor = models.ForeignKey('BankAdvisor', null=True, blank=True, on_delete=models.SET_NULL, related_name='clients')
+
+    address = models.CharField(max_length=255, blank=True, default='')
+    fiscal_registration = models.CharField(max_length=50, blank=True, default='')
+
+    # Business / company profile fields (nullable — existing clients unaffected)
+    sector = models.ForeignKey(
+        'credits.Sector', null=True, blank=True, on_delete=models.SET_NULL, related_name='clients'
+    )
+    company_age_years = models.IntegerField(null=True, blank=True)
+    annual_revenue = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    employee_count = models.IntegerField(null=True, blank=True)
+    primary_need = models.CharField(max_length=20, choices=COMPANY_NEED_CHOICES, null=True, blank=True)
 
     class Meta:
         verbose_name = "Client"
@@ -189,3 +215,36 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"[{self.timestamp:%d/%m/%Y %H:%M}] {self.admin} → {self.get_action_display()} sur {self.target_user}"
+
+
+class LoginHistory(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='login_history')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=512, blank=True)
+    timestamp = models.DateTimeField(auto_now_add=True)
+    success = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['-timestamp']
+        verbose_name = "Historique de connexion"
+        verbose_name_plural = "Historique de connexions"
+
+    def __str__(self):
+        status = 'OK' if self.success else 'Échec'
+        return f"[{self.timestamp:%d/%m/%Y %H:%M}] {self.user.username} — {status} — {self.ip_address}"
+
+
+class ClientNote(models.Model):
+    advisor = models.ForeignKey('BankAdvisor', on_delete=models.CASCADE, related_name='client_notes')
+    client = models.ForeignKey('Client', on_delete=models.CASCADE, related_name='advisor_notes')
+    content = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Note CRM"
+        verbose_name_plural = "Notes CRM"
+
+    def __str__(self):
+        return f"Note [{self.advisor}] → {self.client} — {self.created_at:%d/%m/%Y}"

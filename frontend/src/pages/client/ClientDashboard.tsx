@@ -73,6 +73,7 @@ export default function ClientDashboard() {
   const { push } = useToastStore()
   const { user } = useAuthStore()
   const { t } = useTranslation()
+  const questionnairePath = user?.role === 'client_societe' ? '/client/company-questionnaire' : '/client/questionnaire'
 
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [recommendations, setRecommendations] = useState<RecommendationData[]>([])
@@ -185,7 +186,7 @@ export default function ClientDashboard() {
 
                 <div className="mt-6 flex flex-wrap gap-3">
                   <button
-                    onClick={() => navigate('/client/questionnaire')}
+                    onClick={() => navigate(questionnairePath)}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-amber-800 font-semibold text-sm hover:bg-primary hover:text-white transition-all duration-300 shadow-soft-lift hover:shadow-glow-red hover:-translate-y-0.5"
                   >
                     <ClipboardList size={16} />
@@ -313,7 +314,7 @@ export default function ClientDashboard() {
                     <p className="text-slate-500 mb-5 text-sm">
                       {t('client_dashboard.no_reco_subtitle')}
                     </p>
-                    <button onClick={() => navigate('/client/questionnaire')} className="btn-primary px-6 py-3">
+                    <button onClick={() => navigate(questionnairePath)} className="btn-primary px-6 py-3">
                       {t('client_dashboard.btn_start_questionnaire')}
                       <ArrowRight size={16} />
                     </button>
@@ -463,7 +464,7 @@ export default function ClientDashboard() {
                     </div>
                     {(profile?.completion_pct ?? 0) < 100 && (
                       <button
-                        onClick={() => navigate('/client/questionnaire')}
+                        onClick={() => navigate(questionnairePath)}
                         className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
                       >
                         <ClipboardList size={12} /> {t('client_dashboard.btn_complete_cta')}
@@ -486,7 +487,7 @@ export default function ClientDashboard() {
                     />
                     <QuickAction
                       icon={ClipboardList} label={t('client_dashboard.action_redo_questionnaire')}
-                      onClick={() => navigate('/client/questionnaire')} tone="red"
+                      onClick={() => navigate(questionnairePath)} tone="red"
                     />
                     <QuickAction
                       icon={Package} label={t('client_dashboard.action_explore_catalog')}

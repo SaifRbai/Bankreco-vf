@@ -1,0 +1,21 @@
+BankReco — Feedback sur une recommandation
+==========================================
+
+Votre client {{ client_name }} vient de répondre à une recommandation produit.
+
+Détails :
+----------------------------------
+Client  : {{ client_name }}
+Produit : {{ product_name }}
+Décision: {% if action == 'accepted' %}Acceptée{% else %}Refusée{% endif %}
+Date    : {{ date }}
+----------------------------------
+{% if comment %}
+Commentaire du client :
+{{ comment }}
+{% endif %}
+
+Connectez-vous à BankReco pour consulter le profil complet de ce client.
+
+---
+BankReco — Recommandation bancaire personnalisée

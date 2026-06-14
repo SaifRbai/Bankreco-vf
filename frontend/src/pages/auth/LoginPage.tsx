@@ -450,6 +450,13 @@ export default function LoginPage() {
                   {t('login.support_link')}
                 </a>
               </p>
+
+              <p className="text-center text-xs text-slate-500 pt-1">
+                {t('login.no_account')}{' '}
+                <a href="/register" className="text-primary font-semibold hover:underline">
+                  {t('login.link_register')}
+                </a>
+              </p>
             </form>
           </div>
         </motion.div>

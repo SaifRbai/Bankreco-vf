@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .header { background: #0d6efd; color: #fff; padding: 30px; text-align: center; }
+        .header h1 { margin: 0; font-size: 26px; }
+        .body { padding: 30px; color: #333; }
+        .info-box { background: #f8f9fa; border-left: 4px solid #0d6efd; padding: 15px 20px; border-radius: 4px; margin: 20px 0; }
+        .info-box p { margin: 6px 0; }
+        .info-box strong { color: #0d6efd; }
+        .badge-accepted { display: inline-block; background: #198754; color: #fff; padding: 4px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .badge-rejected { display: inline-block; background: #dc3545; color: #fff; padding: 4px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .comment-box { background: #fff3cd; border: 1px solid #ffc107; padding: 12px 16px; border-radius: 4px; font-size: 14px; margin-top: 16px; }
+        .footer { background: #f8f9fa; padding: 16px; text-align: center; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>BankReco</h1>
+        <p style="margin:8px 0 0; opacity:0.9;">Recommandation bancaire personnalisée</p>
+    </div>
+    <div class="body">
+        <h2 style="color:#1a2035;">Feedback sur une recommandation</h2>
+        <p>Votre client <strong>{{ client_name }}</strong> vient de répondre à une recommandation produit.</p>
+
+        <div class="info-box">
+            <p><strong>Client :</strong> {{ client_name }}</p>
+            <p><strong>Produit :</strong> {{ product_name }}</p>
+            <p><strong>Décision :</strong>
+                {% if action == 'accepted' %}
+                    <span class="badge-accepted">Acceptée</span>
+                {% else %}
+                    <span class="badge-rejected">Refusée</span>
+                {% endif %}
+            </p>
+            <p><strong>Date :</strong> {{ date }}</p>
+        </div>
+
+        {% if comment %}
+        <div class="comment-box">
+            <strong>Commentaire du client :</strong><br>
+            {{ comment }}
+        </div>
+        {% endif %}
+
+        <p style="margin-top:24px; color:#666; font-size:13px;">
+            Connectez-vous à BankReco pour consulter le profil complet de ce client et adapter votre suivi.
+        </p>
+    </div>
+    <div class="footer">
+        Cet email a été envoyé automatiquement par BankReco. Ne pas répondre à cet email.
+    </div>
+</div>
+</body>
+</html>
