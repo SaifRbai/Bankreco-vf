@@ -93,23 +93,28 @@ class ForgotPasswordView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        generic_response = Response(
+            {'detail': "Si votre email existe, un mail a été envoyé. Vérifiez ta boîte de mail."},
+            status=status.HTTP_200_OK,
+        )
+
         try:
             user = User.objects.get(email__iexact=email, is_active=True)
         except User.DoesNotExist:
-            return Response(
-                {'email': "Aucun compte associé à cet email."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            return generic_response
 
         temp_password = generate_temp_password()
         user.set_password(temp_password)
         user.must_change_password = True
         user.temp_password_expires_at = timezone.now() + TEMP_PASSWORD_VALIDITY
-        user.failed_login_attempts = 0
-        user.lockout_until = None
+        
+        # Utiliser la méthode unlock() du modèle pour une réinitialisation cohérente
+        user.unlock()
+        # Note : unlock() réactive le compte (is_active=True), ce qui est souhaité ici
+        
         user.save(update_fields=[
             'password', 'must_change_password', 'temp_password_expires_at',
-            'failed_login_attempts', 'lockout_until',
+            'failed_login_attempts', 'lockout_until', 'is_active',
         ])
 
         try:
@@ -118,10 +123,7 @@ class ForgotPasswordView(APIView):
             import logging
             logging.getLogger(__name__).exception("SMTP failed for forgot password")
 
-        return Response(
-            {'detail': "Un mot de passe temporaire a été envoyé à votre adresse email."},
-            status=status.HTTP_200_OK,
-        )
+        return generic_response
 
 
 class PasswordResetRequestView(APIView):
@@ -230,11 +232,13 @@ class PasswordResetConfirmView(APIView):
         user.set_password(new_password)
         user.must_change_password = False
         user.temp_password_expires_at = None
-        user.failed_login_attempts = 0
-        user.lockout_until = None
+        
+        # Utiliser la méthode unlock() du modèle pour une réinitialisation cohérente
+        user.unlock()
+        
         user.save(update_fields=[
             'password', 'must_change_password', 'temp_password_expires_at',
-            'failed_login_attempts', 'lockout_until',
+            'failed_login_attempts', 'lockout_until', 'is_active',
         ])
         token.mark_used()
 

@@ -215,4 +215,7 @@ class ApplyForOfferView(views.APIView):
                 pass  # never block the apply response
 
             return Response(CreditApplicationSerializer(application).data, status=status.HTTP_201_CREATED)
+        
+        import logging
+        logging.getLogger(__name__).error("Credit application validation failed: %s", serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

@@ -71,9 +71,18 @@
                 </td>
                 <td class="small text-muted">{{ u.created_at|date:"d/m/Y H:i" }}</td>
                 <td class="text-center" style="min-width:160px;">
+                    <!-- Débloquer -->
+                    {% if u.lockout_until %}
+                    <a href="{% url 'accounts:admin_unlock_user' u.id %}"
+                       class="btn btn-sm btn-outline-danger"
+                       title="Débloquer l'utilisateur">
+                        <i class="bi bi-unlock-fill"></i>
+                    </a>
+                    {% endif %}
+
                     <!-- Toggle actif/inactif -->
                     <a href="{% url 'accounts:admin_toggle_user' u.id %}"
-                       class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}"
+                       class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %} {% if u.lockout_until %}ms-1{% endif %}"
                        title="{% if u.is_active %}Désactiver{% else %}Activer{% endif %}">
                         <i class="bi {% if u.is_active %}bi-person-dash{% else %}bi-person-check{% endif %}"></i>
                     </a>

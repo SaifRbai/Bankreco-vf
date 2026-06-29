@@ -40,6 +40,29 @@ def send_account_creation_email(user, temp_password):
     )
 
 
+def send_account_unlocked_email(user):
+    subject = "Votre compte BankReco a été débloqué"
+    context = {
+        'username': user.username,
+        'login_url': 'http://localhost:5173/login',
+    }
+    # Utilisation de templates simples ou texte brut pour éviter les erreurs de chemin
+    plain_message = (
+        f"Bonjour {user.username},\n\n"
+        f"Votre compte BankReco a été débloqué par un administrateur.\n"
+        f"Vous pouvez maintenant vous connecter à votre espace : {context['login_url']}\n\n"
+        f"BankReco"
+    )
+
+    send_mail(
+        subject=subject,
+        message=plain_message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[user.email],
+        fail_silently=False,
+    )
+
+
 def send_recommendation_feedback_email(recommendation):
     advisor = getattr(recommendation.client, 'advisor', None)
     if not advisor:
@@ -63,3 +86,4 @@ def send_recommendation_feedback_email(recommendation):
         html_message=html_message,
         fail_silently=True,
     )
+

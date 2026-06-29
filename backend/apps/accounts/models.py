@@ -69,15 +69,22 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.role == 'admin'
 
     def is_locked_out(self):
-        if self.lockout_until and timezone.now() < self.lockout_until:
-            return True
-        return False
+        # Le verrouillage est permanent tant que lockout_until n'est pas None
+        return self.lockout_until is not None
 
     def register_failed_attempt(self):
         self.failed_login_attempts += 1
         if self.failed_login_attempts >= 5:
-            self.lockout_until = timezone.now() + timezone.timedelta(minutes=15)
-        self.save(update_fields=['failed_login_attempts', 'lockout_until'])
+            # Blocage permanent et désactivation du compte
+            self.lockout_until = timezone.now() + timezone.timedelta(days=365*10)
+            self.is_active = False
+        self.save(update_fields=['failed_login_attempts', 'lockout_until', 'is_active'])
+
+    def unlock(self):
+        self.failed_login_attempts = 0
+        self.lockout_until = None
+        self.is_active = True
+        self.save(update_fields=['failed_login_attempts', 'lockout_until', 'is_active'])
 
     def reset_failed_attempts(self):
         if self.failed_login_attempts > 0 or self.lockout_until:

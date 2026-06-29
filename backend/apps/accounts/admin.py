@@ -1,5 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.core.mail import send_mail
+from django.conf import settings
 from .models import User, Client, BankAdvisor, Administrator, AuditLog
 
 
@@ -20,6 +22,38 @@ class UserAdmin(BaseUserAdmin):
             'fields': ('email', 'username', 'role', 'password1', 'password2'),
         }),
     )
+
+    def save_model(self, request, obj, form, change):
+        # Récupérer l'état AVANT le save de l'admin (qui inclut les changements du formulaire)
+        if change:
+            old_obj = User.objects.get(pk=obj.pk)
+        else:
+            old_obj = None
+            
+        super().save_model(request, obj, form, change)
+        
+        # Après le save du formulaire, vérifier si on doit réactiver
+        if change and old_obj and not old_obj.is_active and obj.is_active:
+            # Réactiver et débloquer
+            obj.unlock()
+            
+            AuditLog.objects.create(
+                admin=request.user,
+                action='toggle_active',
+                target_user=obj.username,
+                detail=f"Compte réactivé par l'admin {request.user.username}. Tentatives de connexion réinitialisées."
+            )
+            
+            try:
+                send_mail(
+                    'Votre compte a été réactivé',
+                    f'Bonjour {obj.username},\n\nVotre compte a été réactivé par un administrateur. Vous pouvez désormais vous reconnecter.\n\nCordialement,\nL\'équipe BankReco',
+                    settings.DEFAULT_FROM_EMAIL,
+                    [obj.email],
+                    fail_silently=False,
+                )
+            except Exception as e:
+                print(f"Erreur lors de l'envoi de l'email : {e}")
 
 
 @admin.register(Client)

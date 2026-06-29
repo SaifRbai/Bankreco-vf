@@ -19,6 +19,7 @@ interface UserItem {
   role: 'client' | 'advisor' | 'admin'
   is_active: boolean
   created_at: string
+  lockout_until: string | null
   client_profile?: { advisor: number | null } | null
 }
 
@@ -38,7 +39,7 @@ interface PaginatedUsers {
   results: UserItem[]
 }
 
-type ActionType = 'toggle' | 'delete' | null
+type ActionType = 'toggle' | 'delete' | 'unlock' | null
 
 interface LoginEntry {
   id: number
@@ -163,6 +164,17 @@ export default function UsersListPage() {
     setConfirm(null)
   }
 
+  async function handleUnlock(userId: number) {
+    try {
+      await adminApi.unlockUser(userId)
+      push(t('users_page.toast_unlock_ok'), 'success')
+      fetchUsers()
+    } catch {
+      push(t('users_page.toast_unlock_err'), 'error')
+    }
+    setConfirm(null)
+  }
+
   async function handleDelete(userId: number) {
     try {
       await adminApi.deleteUser(userId)
@@ -238,19 +250,26 @@ export default function UsersListPage() {
 
         {/* Confirm dialog */}
         <ConfirmDialog
-          open={confirm !== null}
-          title={confirm?.type === 'delete' ? t('users_page.confirm_delete_title') : t('users_page.confirm_status_title')}
-          message={
-            confirm?.type === 'delete'
-              ? t('users_page.confirm_delete_msg', { name: confirm.label })
-              : t('users_page.confirm_status_msg', { name: confirm?.label ?? '' })
-          }
-          onConfirm={() => {
-            if (!confirm) return
-            if (confirm.type === 'toggle') handleToggle(confirm.userId)
-            if (confirm.type === 'delete') handleDelete(confirm.userId)
-          }}
-          onCancel={() => setConfirm(null)}
+        open={confirm !== null}
+        title={
+          confirm?.type === 'delete' ? t('users_page.confirm_delete_title') : 
+          confirm?.type === 'unlock' ? t('users_page.confirm_unlock_title') : 
+          t('users_page.confirm_status_title')
+        }
+        message={
+          confirm?.type === 'delete'
+            ? t('users_page.confirm_delete_msg', { name: confirm.label })
+            : confirm?.type === 'unlock'
+            ? t('users_page.confirm_unlock_msg', { name: confirm.label })
+            : t('users_page.confirm_status_msg', { name: confirm?.label ?? '' })
+        }
+        onConfirm={() => {
+          if (!confirm) return
+          if (confirm.type === 'toggle') handleToggle(confirm.userId)
+          if (confirm.type === 'delete') handleDelete(confirm.userId)
+          if (confirm.type === 'unlock') handleUnlock(confirm.userId)
+        }}
+        onCancel={() => setConfirm(null)}
         />
 
         {/* Assign advisor modal */}
@@ -579,6 +598,17 @@ export default function UsersListPage() {
                                   >
                                     <UserCheck size={14} className="text-amber-800" />
                                     {t('users_page.action_assign_advisor')}
+                                  </button>
+                                )}
+                                {user.lockout_until && (
+                                  <button
+                                    onClick={() => {
+                                      setConfirm({ type: 'unlock', userId: user.id, label: user.username })
+                                      setOpenMenu(null)
+                                    }}
+                                    className="w-full text-left px-4 py-2 hover:bg-surface text-green-600 transition-colors font-medium"
+                                  >
+                                    {t('users_page.action_unlock')}
                                   </button>
                                 )}
                                 <button

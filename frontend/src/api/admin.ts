@@ -11,6 +11,7 @@ export const adminApi = {
   updateUser: (id: number, data: Record<string, unknown>) =>
     apiClient.patch(`/api/admin/users/${id}/update/`, data),
   toggleUser: (id: number) => apiClient.post(`/api/admin/users/${id}/toggle/`),
+  unlockUser: (id: number) => apiClient.post(`/api/admin/users/${id}/unlock/`),
   deleteUser: (id: number) => apiClient.delete(`/api/admin/users/${id}/delete/`),
   changeRole: (id: number, data: Record<string, unknown>) =>
     apiClient.post(`/api/admin/users/${id}/change-role/`, data),

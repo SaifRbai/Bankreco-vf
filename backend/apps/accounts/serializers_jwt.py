@@ -1,8 +1,9 @@
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
-
+from .models import User
 
 class BankRecoTokenSerializer(TokenObtainPairSerializer):
     @classmethod
@@ -15,44 +16,57 @@ class BankRecoTokenSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
-        data = super().validate(attrs)
-        user = self.user
-        if (
-            user.temp_password_expires_at
-            and timezone.now() > user.temp_password_expires_at
-        ):
-            raise serializers.ValidationError(
-                "Votre mot de passe temporaire a expiré. Veuillez en demander un nouveau."
-            )
-        return data
+        email = attrs.get('email')
+        try:
+            user = User.objects.get(email=email)
+            if user.is_locked_out():
+                raise AuthenticationFailed("Authentication failed. Your account is locked. Please contact the CUSTOMER RELATIONSHIP CENTER on 31 31 18 18, or your branch to unlock it.")
+            if not user.is_active:
+                raise AuthenticationFailed("Compte inactif. Veuillez contacter votre administrateur.")
+        except User.DoesNotExist:
+            pass
 
+        try:
+            # Tenter l'authentification
+            data = super().validate(attrs)
+            
+            # Succès : réinitialiser les tentatives
+            user = self.user
+            user.reset_failed_attempts()
+            
+            # Vérifier l'expiration du mdp temporaire
+            if (
+                user.temp_password_expires_at
+                and timezone.now() > user.temp_password_expires_at
+            ):
+                raise AuthenticationFailed(
+                    "Votre mot de passe temporaire a expiré. Veuillez en demander un nouveau."
+                )
+            return data
+        except serializers.ValidationError as e:
+            # Échec : incrémenter le compteur seulement si l'utilisateur existe
+            try:
+                user = User.objects.get(email=email)
+                user.register_failed_attempt()
+                remaining = max(0, 5 - user.failed_login_attempts)
+                if user.is_locked_out():
+                    raise AuthenticationFailed("Authentication failed. Your account is locked. Please contact the CUSTOMER RELATIONSHIP CENTER on 31 31 18 18, or your branch to unlock it.")
+                raise AuthenticationFailed(f"Identifiants invalides. Tentatives restantes : {remaining}/5")
+            except User.DoesNotExist:
+                # L'email n'existe pas, renvoyer une erreur générique sans compteur
+                raise AuthenticationFailed("Identifiants invalides.")
+        except Exception:
+            # Cas d'erreur 401 interne de SimpleJWT
+            try:
+                user = User.objects.get(email=email)
+                user.register_failed_attempt()
+                remaining = max(0, 5 - user.failed_login_attempts)
+                if user.is_locked_out():
+                    raise AuthenticationFailed("Authentication failed. Your account is locked. Please contact the CUSTOMER RELATIONSHIP CENTER on 31 31 18 18, or your branch to unlock it.")
+                raise AuthenticationFailed(f"Identifiants invalides. Tentatives restantes : {remaining}/5")
+            except User.DoesNotExist:
+                # L'email n'existe pas, renvoyer une erreur générique sans compteur
+                raise AuthenticationFailed("Identifiants invalides.")
 
 class BankRecoTokenObtainPairView(TokenObtainPairView):
     serializer_class = BankRecoTokenSerializer
-
-    def post(self, request, *args, **kwargs):
-        from apps.accounts.models import LoginHistory, User
-        ip = (
-            request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
-            or request.META.get('REMOTE_ADDR', '')
-        ) or None
-        user_agent = request.META.get('HTTP_USER_AGENT', '')[:512]
-        email = request.data.get('email', '')
-
-        try:
-            response = super().post(request, *args, **kwargs)
-            try:
-                user = User.objects.filter(email=email).first()
-                if user:
-                    LoginHistory.objects.create(user=user, ip_address=ip, user_agent=user_agent, success=True)
-            except Exception:
-                pass
-            return response
-        except Exception:
-            try:
-                user = User.objects.filter(email=email).first()
-                if user:
-                    LoginHistory.objects.create(user=user, ip_address=ip, user_agent=user_agent, success=False)
-            except Exception:
-                pass
-            raise

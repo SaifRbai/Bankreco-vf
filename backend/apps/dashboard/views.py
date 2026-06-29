@@ -21,11 +21,16 @@ def home(request):
 def admin_dashboard(request):
     if request.user.role != 'admin':
         return redirect('dashboard:home')
+    
+    locked_users = User.objects.filter(lockout_until__isnull=False)
+    
     context = {
         'total_users': User.objects.count(),
         'total_clients': Client.objects.count(),
         'total_advisors': BankAdvisor.objects.count(),
         'recent_users': User.objects.order_by('-created_at')[:5],
+        'locked_users': locked_users,
+        'total_locked': locked_users.count(),
     }
     return render(request, 'admin/dashboard.html', context)
 
@@ -436,7 +441,7 @@ from apps.accounts.serializers import (
     UpdateUserSerializer, ChangeRoleSerializer, AuditLogSerializer
 )
 from apps.accounts.models import Administrator, AuditLog, LoginHistory, ClientNote
-from apps.accounts.utils import generate_temp_password, send_account_creation_email
+from apps.accounts.utils import generate_temp_password, send_account_creation_email, send_account_unlocked_email
 from rest_framework.pagination import PageNumberPagination
 
 
@@ -628,10 +633,21 @@ class AdminUserToggleView(APIView):
                 {"detail": "Vous ne pouvez pas modifier votre propre compte."},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        user.is_active = not user.is_active
-        user.save(update_fields=['is_active'])
+        
+        # Si on active le compte, on utilise unlock() pour tout réinitialiser
+        if not user.is_active:
+            user.unlock()
+            try:
+                send_account_unlocked_email(user)
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error("Email unlocking failed: %s", e)
+            action_label = "activé"
+        else:
+            user.is_active = False
+            user.save(update_fields=['is_active'])
+            action_label = "désactivé"
 
-        action_label = "activé" if user.is_active else "désactivé"
         AuditLog.objects.create(
             admin=request.user,
             action='toggle_active',

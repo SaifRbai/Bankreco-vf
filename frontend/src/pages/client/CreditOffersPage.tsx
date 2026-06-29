@@ -160,7 +160,7 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
-  const { addToast } = useToastStore()
+  const { push } = useToastStore()
 
   async function submit() {
     setLoading(true)
@@ -176,7 +176,7 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
         onClose()
       }, 1800)
     } catch {
-      addToast({ type: 'error', message: 'Erreur lors de la soumission de la demande.' })
+      push('Erreur lors de la soumission de la demande.', 'error')
     } finally {
       setLoading(false)
     }
@@ -561,7 +561,7 @@ function Section({ title, icon, offers, collapsible = false, onApplied, compareL
 
 export default function CreditOffersPage() {
   const { t } = useTranslation()
-  const { addToast } = useToastStore()
+  const { push } = useToastStore()
   const [offers, setOffers] = useState<CreditOffer[]>([])
   const [mode, setMode] = useState<'rules' | 'ml'>('rules')
   const [loading, setLoading] = useState(true)
@@ -584,7 +584,7 @@ export default function CreditOffersPage() {
       setOffers(res.data.offers)
       setMode(res.data.recommendation_mode)
     } catch {
-      addToast({ type: 'error', message: 'Impossible de charger les offres de crédit.' })
+      push('Impossible de charger les offres de crédit.', 'error')
     } finally {
       setLoading(false)
     }
@@ -594,28 +594,23 @@ export default function CreditOffersPage() {
 
   function onApplied() {
     appliedRef.current += 1
-    addToast({ type: 'success', message: 'Votre demande a été soumise avec succès !' })
+    push('Votre demande a été soumise avec succès !', 'success')
   }
 
-  // Apply filters — reorders, never hides
-  function sortedWithFilter(list: CreditOffer[]) {
-    return [...list].sort((a, b) => {
-      const aMatch =
-        (filterNeed === '' || a.target_need === filterNeed) &&
-        Number(a.max_amount) <= filterMaxAmount &&
-        a.max_duration_months <= filterMaxDuration
-      const bMatch =
-        (filterNeed === '' || b.target_need === filterNeed) &&
-        Number(b.max_amount) <= filterMaxAmount &&
-        b.max_duration_months <= filterMaxDuration
-      if (aMatch === bMatch) return b.score - a.score
-      return aMatch ? -1 : 1
-    })
+  // Apply filters — filter, then sort
+  function getFilteredOffers(list: CreditOffer[]) {
+    return list
+      .filter(o =>
+        (filterNeed === '' || o.target_need === filterNeed) &&
+        Number(o.max_amount) <= filterMaxAmount &&
+        o.max_duration_months <= filterMaxDuration
+      )
+      .sort((a, b) => b.score - a.score)
   }
 
-  const top = sortedWithFilter(offers.filter(o => o.score >= 80))
-  const mid = sortedWithFilter(offers.filter(o => o.score >= 50 && o.score < 80))
-  const rest = sortedWithFilter(offers.filter(o => o.score < 50))
+  const top = getFilteredOffers(offers.filter(o => o.score >= 80))
+  const mid = getFilteredOffers(offers.filter(o => o.score >= 50 && o.score < 80))
+  const rest = getFilteredOffers(offers.filter(o => o.score < 50))
 
   const globalMaxAmount = offers.length ? Math.max(...offers.map(o => Number(o.max_amount))) : 2000000
   const globalMaxDuration = offers.length ? Math.max(...offers.map(o => o.max_duration_months)) : 240

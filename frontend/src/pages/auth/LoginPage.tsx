@@ -32,18 +32,21 @@ export default function LoginPage() {
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotLoading, setForgotLoading] = useState(false)
   const [forgotSuccess, setForgotSuccess] = useState(false)
+  const [forgotSuccessMessage, setForgotSuccessMessage] = useState('')
   const [forgotError, setForgotError] = useState('')
 
   function openForgot() {
     setForgotOpen(true)
     setForgotEmail('')
     setForgotSuccess(false)
+    setForgotSuccessMessage('')
     setForgotError('')
   }
 
   function closeForgot() {
     setForgotOpen(false)
     setForgotSuccess(false)
+    setForgotSuccessMessage('')
     setForgotError('')
   }
 
@@ -53,12 +56,13 @@ export default function LoginPage() {
     setForgotLoading(true)
     setForgotError('')
     try {
-      await authApi.forgotPassword(forgotEmail.trim())
+      const res = await authApi.forgotPassword(forgotEmail.trim())
+      setForgotSuccessMessage(res.data.detail)
       setForgotSuccess(true)
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { email?: string } } }
-      const msg = e?.response?.data?.email
-      setForgotError(msg ?? t('login.forgot_error_generic'))
+      const e = err as { response?: { data?: { email?: string; detail?: string } } }
+      const msg = e?.response?.data?.detail || e?.response?.data?.email || t('login.forgot_error_generic')
+      setForgotError(msg)
     } finally {
       setForgotLoading(false)
     }
@@ -87,9 +91,14 @@ export default function LoginPage() {
       else if (user?.role === 'advisor') navigate('/advisor/portfolio')
       else navigate('/client/dashboard')
     } catch (err: unknown) {
-      const e = err as { response?: { status?: number } }
-      if (e?.response?.status === 403) setLocked(true)
-      else setError(t('login.error_credentials'))
+      const e = err as { response?: { status?: number; data?: { non_field_errors?: string[]; detail?: string } } }
+      if (e?.response?.status === 403) {
+        setLocked(true)
+      } else {
+        // Tenter de récupérer le message d'erreur depuis l'API
+        const apiError = e?.response?.data?.non_field_errors?.[0] || e?.response?.data?.detail || t('login.error_credentials')
+        setError(apiError)
+      }
     } finally {
       setLoading(false)
     }
@@ -446,16 +455,15 @@ export default function LoginPage() {
 
               <p className="text-center text-xs text-slate-500 pt-2">
                 {t('login.support')}{' '}
-                <a href="#" className="text-deep-blue font-semibold hover:text-primary link-underline">
+                <button 
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = 'mailto:atallahyacin2003@gmail.com?subject=Problème de connexion';
+                  }}
+                  className="text-deep-blue font-semibold hover:text-primary link-underline"
+                >
                   {t('login.support_link')}
-                </a>
-              </p>
-
-              <p className="text-center text-xs text-slate-500 pt-1">
-                {t('login.no_account')}{' '}
-                <a href="/register" className="text-primary font-semibold hover:underline">
-                  {t('login.link_register')}
-                </a>
+                </button>
               </p>
             </form>
           </div>
@@ -522,7 +530,7 @@ export default function LoginPage() {
                     Email envoyé !
                   </h3>
                   <p className="text-slate-500 text-sm leading-relaxed mb-6">
-                    {t('login.forgot_success')}
+                    {forgotSuccessMessage}
                   </p>
                   <button onClick={closeForgot} className="btn-primary w-full">
                     {t('login.locked_ok')}

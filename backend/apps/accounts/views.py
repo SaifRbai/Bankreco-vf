@@ -149,20 +149,68 @@ def admin_create_user(request):
 @admin_required
 def admin_toggle_user(request, user_id):
     user = get_object_or_404(User, id=user_id)
-    user.is_active = not user.is_active
-    user.save()
-    status = "activé" if user.is_active else "désactivé"
+    
+    if not user.is_active:
+        # Réactiver et débloquer
+        user.unlock()
+        status = "activé"
+        
+        # Notification email (utiliser la même logique que admin.py)
+        try:
+            send_mail(
+                'Votre compte a été réactivé',
+                f'Bonjour {user.username},\n\nVotre compte a été réactivé par un administrateur. Vous pouvez désormais vous reconnecter.\n\nCordialement,\nL\'équipe BankReco',
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=False,
+            )
+        except Exception as e:
+            messages.warning(request, f"Compte activé, mais notification email échouée : {e}")
+    else:
+        user.is_active = False
+        user.save(update_fields=['is_active'])
+        status = "désactivé"
 
     AuditLog.objects.create(
         admin=request.user,
         action='toggle_active',
         target_user=user.username,
-        detail=f"Compte {status}",
+        detail=f"Compte {status} par {request.user.username}.{' Tentatives réinitialisées.' if status == 'activé' else ''}",
     )
 
     messages.success(request, f"L'utilisateur {user.username} a été {status}.")
     return redirect('accounts:admin_users_list')
 
+
+@login_required
+@admin_required
+def admin_unlock_user(request, user_id):
+    user = get_object_or_404(User, id=user_id)
+    
+    # Utiliser la méthode unlock() du modèle pour une réinitialisation complète et cohérente
+    user.unlock()
+
+    # Envoyer l'email de notification (utiliser la même logique que les autres vues)
+    try:
+        send_mail(
+            'Votre compte a été réactivé',
+            f'Bonjour {user.username},\n\nVotre compte a été réactivé par un administrateur. Vous pouvez désormais vous reconnecter.\n\nCordialement,\nL\'équipe BankReco',
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+        )
+    except Exception as e:
+        messages.warning(request, f"Compte débloqué, mais l'email de notification a échoué : {e}")
+
+    AuditLog.objects.create(
+        admin=request.user,
+        action='unlock_user',
+        target_user=user.username,
+        detail="Compte débloqué et réactivé par administrateur. Tentatives réinitialisées.",
+    )
+
+    messages.success(request, f"L'utilisateur {user.username} a été débloqué et réactivé.")
+    return redirect('accounts:admin_users_list')
 
 @login_required
 @admin_required

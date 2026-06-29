@@ -91,14 +91,17 @@ class LockoutModelTests(APITestCase):
         self.assertIsNotNone(self.user.lockout_until)
         self.assertTrue(self.user.is_locked_out())
 
-    def test_lockout_window_15_minutes(self):
+    def test_lockout_is_permanent(self):
         for _ in range(5):
             self.user.register_failed_attempt()
         self.user.refresh_from_db()
-        delta = self.user.lockout_until - timezone.now()
-        # Tolère 30s d'écart sur la durée totale
-        self.assertGreater(delta.total_seconds(), 14 * 60 + 30)
-        self.assertLess(delta.total_seconds(), 15 * 60 + 30)
+        self.assertTrue(self.user.is_locked_out())
+        # Vérifie toujours verrouillé après un temps important
+        self.user.lockout_until = timezone.now() - timezone.timedelta(days=1)
+        self.user.save(update_fields=['lockout_until'])
+        # Avec la nouvelle logique de is_locked_out (simple check if not None),
+        # il devrait rester verrouillé même si lockout_until est dans le passé.
+        self.assertTrue(self.user.is_locked_out())
 
     def test_reset_clears_counter_and_lockout(self):
         for _ in range(5):
@@ -109,11 +112,11 @@ class LockoutModelTests(APITestCase):
         self.assertIsNone(self.user.lockout_until)
         self.assertFalse(self.user.is_locked_out())
 
-    def test_lockout_expired(self):
-        """Une fenêtre passée ne bloque plus."""
-        self.user.lockout_until = timezone.now() - timezone.timedelta(minutes=1)
+    def test_lockout_no_auto_expire(self):
+        """Le verrouillage ne doit pas expirer automatiquement."""
+        self.user.lockout_until = timezone.now() - timezone.timedelta(days=365)
         self.user.save(update_fields=['lockout_until'])
-        self.assertFalse(self.user.is_locked_out())
+        self.assertTrue(self.user.is_locked_out())
 
 
 # ──────────────────────────────────────────────────────────────────────────
