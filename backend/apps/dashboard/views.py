@@ -586,7 +586,7 @@ class AdminUserCreateView(APIView):
             email_error = str(_email_exc)
 
         response_data = UserListSerializer(user).data
-        response_data['temp_password'] = temp_password if not email_sent else None
+        response_data['temp_password'] = temp_password
         response_data['email_sent'] = email_sent
         if email_error:
             response_data['email_error'] = email_error

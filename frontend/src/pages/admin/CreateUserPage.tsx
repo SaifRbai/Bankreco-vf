@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
-import { UserPlus, ArrowLeft, CheckCircle, RotateCcw, Building2, User } from 'lucide-react'
+import { UserPlus, ArrowLeft, CheckCircle, RotateCcw, Building2, User, Copy, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
@@ -47,7 +47,7 @@ const baseSchema = z.object({
 })
 
 type FormData = z.infer<typeof baseSchema>
-interface SuccessState { email: string; username: string }
+interface SuccessState { email: string; username: string; emailSent: boolean; tempPassword?: string }
 
 export default function CreateUserPage() {
   const navigate = useNavigate()
@@ -56,6 +56,7 @@ export default function CreateUserPage() {
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState<SuccessState | null>(null)
   const [sectors, setSectors] = useState<Sector[]>([])
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     creditsApi.getSectors().then(res => setSectors(res.data)).catch(() => {})
@@ -114,8 +115,13 @@ export default function CreateUserPage() {
         payload.branch = data.branch
       }
 
-      await adminApi.createUser(payload)
-      setSuccess({ email: data.email, username: data.username })
+      const res = await adminApi.createUser(payload)
+      setSuccess({
+        email: data.email,
+        username: data.username,
+        emailSent: res.data.email_sent !== false,
+        tempPassword: res.data.temp_password ?? undefined,
+      })
     } catch (err: any) {
       const msg = err?.response?.data?.detail ?? err?.response?.data?.email?.[0] ?? t('create_user.err_create')
       push(msg, 'error')
@@ -139,9 +145,27 @@ export default function CreateUserPage() {
             <div>
               <h2 className="text-xl font-bold text-deep-blue">{t('create_user.success_title')}</h2>
               <p className="text-sm text-gray-500 mt-2">
-                {t('create_user.success_msg', { email: success.email })}
+                {success.emailSent
+                  ? `Compte créé. Un email a été envoyé à ${success.email}.`
+                  : `Compte créé pour ${success.email}. L'envoi d'email a échoué — communiquez le mot de passe ci-dessous.`}
               </p>
             </div>
+            {success.tempPassword && (
+              <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 text-left space-y-2">
+                <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">Mot de passe temporaire</p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 font-mono text-base font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-lg select-all">{success.tempPassword}</code>
+                  <button
+                    onClick={() => { navigator.clipboard.writeText(success.tempPassword!); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
+                    className="p-2 rounded-lg border border-amber-300 hover:bg-amber-100 transition-colors text-amber-700"
+                    title="Copier"
+                  >
+                    {copied ? <Check size={16} /> : <Copy size={16} />}
+                  </button>
+                </div>
+                <p className="text-xs text-amber-600">L'utilisateur devra changer ce mot de passe à la première connexion.</p>
+              </div>
+            )}
             <div className="flex flex-col gap-3 pt-2">
               <button
                 onClick={() => { setSuccess(null); reset() }}

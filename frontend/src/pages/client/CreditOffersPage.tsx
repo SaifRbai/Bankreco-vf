@@ -160,10 +160,12 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
-  const { addToast } = useToastStore()
+  const [error, setError] = useState('')
+  const { push } = useToastStore()
 
   async function submit() {
     setLoading(true)
+    setError('')
     try {
       await creditsApi.apply(offer.id, {
         requested_amount: initialAmount,
@@ -175,8 +177,13 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
         onSuccess()
         onClose()
       }, 1800)
-    } catch {
-      addToast({ type: 'error', message: 'Erreur lors de la soumission de la demande.' })
+    } catch (err: any) {
+      const data = err?.response?.data
+      const msg = typeof data === 'string'
+        ? data
+        : data?.detail || data?.requested_amount?.[0] || data?.requested_duration_months?.[0] || 'Erreur lors de la soumission de la demande.'
+      setError(msg)
+      push(msg, 'error')
     } finally {
       setLoading(false)
     }
@@ -237,6 +244,12 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
               />
             </div>
 
+            {error && (
+              <div className="mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
             <div className="flex gap-3">
               <button onClick={onClose} className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-gray-600 text-sm font-medium hover:bg-slate-50 transition-colors">
                 Annuler
@@ -276,10 +289,10 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
   const [simOpen, setSimOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
   const [applyAmount, setApplyAmount] = useState(
-    Math.round((offer.min_amount + offer.max_amount) / 2)
+    Math.round((Number(offer.min_amount) + Number(offer.max_amount)) / 2)
   )
   const [applyDuration, setApplyDuration] = useState(
-    Math.round((offer.min_duration_months + offer.max_duration_months) / 2)
+    Math.round((Number(offer.min_duration_months) + Number(offer.max_duration_months)) / 2)
   )
 
   function openApply(amount: number, duration: number) {

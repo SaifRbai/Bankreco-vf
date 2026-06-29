@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, UserPlus, MoreVertical, ChevronLeft, ChevronRight, X, UserCheck, History, CheckCircle, XCircle, Download } from 'lucide-react'
+import { Search, UserPlus, MoreVertical, ChevronLeft, ChevronRight, X, UserCheck, History, CheckCircle, XCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
@@ -431,18 +431,6 @@ export default function UsersListPage() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  const params = new URLSearchParams()
-                  if (debouncedSearch) params.set('search', debouncedSearch)
-                  if (roleFilter) params.set('role', roleFilter)
-                  if (activeFilter) params.set('is_active', activeFilter)
-                  window.open(`/api/admin/users/export/csv/?${params.toString()}`, '_blank')
-                }}
-                className="flex items-center gap-2 px-4 py-2 text-sm border border-modern-gray rounded-xl bg-white hover:bg-surface transition-colors text-gray-700"
-              >
-                <Download size={16} /> Export CSV
-              </button>
               <button
                 onClick={() => navigate('/admin/users/create')}
                 className="flex items-center gap-2 btn-primary px-4 py-2 text-sm"
