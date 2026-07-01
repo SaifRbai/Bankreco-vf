@@ -20,6 +20,7 @@ export interface CreditOffer {
   sectors: Sector[]
   created_at: string
   score: number
+  missing_reasons: string[]
   badge_label: string
   compatibility_reason: string
 }

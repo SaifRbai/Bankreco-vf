@@ -5,15 +5,36 @@ from .models import FinancialProfile
 class FinancialProfileSerializer(serializers.ModelSerializer):
     segment_label = serializers.CharField(source='segment.label', read_only=True)
     completion_pct = serializers.SerializerMethodField()
+    missing_fields = serializers.SerializerMethodField()
+    
+    # Personal info from Client model
+    date_naissance = serializers.DateField(source='client.date_naissance', read_only=True)
+    situation_familiale = serializers.CharField(source='client.situation_familiale', read_only=True)
+    situation_pro = serializers.CharField(source='client.situation_pro', read_only=True)
+    nb_enfants = serializers.IntegerField(source='client.nb_enfants', read_only=True)
+    revenus_net = serializers.DecimalField(source='client.revenus_net', max_digits=12, decimal_places=2, read_only=True)
 
     class Meta:
         model = FinancialProfile
         fields = [
             'capacite_epargne', 'charges_mensuelles', 'tolerance_risque',
             'produits_detenus', 'projets', 'priorites', 'segment', 
-            'segment_label', 'completion_pct'
+            'segment_label', 'completion_pct', 'missing_fields',
+            'date_naissance', 'situation_familiale', 'situation_pro', 'nb_enfants', 'revenus_net'
         ]
-        read_only_fields = ['segment']
+        read_only_fields = ['segment', 'date_naissance', 'situation_familiale', 'situation_pro', 'nb_enfants', 'revenus_net', 'missing_fields']
+
+    def get_missing_fields(self, obj):
+        fields_to_check = [
+            'capacite_epargne', 'charges_mensuelles', 'tolerance_risque',
+            'produits_detenus', 'projets', 'priorites'
+        ]
+        missing = []
+        for field in fields_to_check:
+            val = getattr(obj, field)
+            if val is None or val == [] or val == 0:
+                missing.append(field)
+        return missing
 
     def validate_capacite_epargne(self, value):
         if value < 0:

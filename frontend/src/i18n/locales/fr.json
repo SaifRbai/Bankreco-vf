@@ -50,7 +50,7 @@
     "single": "Célibataire",
     "married": "Marié(e)",
     "divorced": "Divorcé(e)",
-    "widowed": "Veuf/Veuve"
+    "widowed": "Veuf / Veuve"
   },
   "job_status": {
     "employed": "Salarié",
@@ -73,10 +73,10 @@
   },
   "relative_date": {
     "today": "aujourd'hui",
-    "yesterday": "il y a 1 jour",
-    "days_ago": "il y a {{count}} jours",
-    "month_ago": "il y a 1 mois",
-    "months_ago": "il y a {{count}} mois"
+    "yesterday": "Il y a 1 jour",
+    "days_ago": "Il y a {{count}} jours",
+    "month_ago": "Il y a 1 mois",
+    "months_ago": "Il y a {{count}} mois"
   },
   "nav": {
     "dashboard": "Tableau de bord",
@@ -113,7 +113,7 @@
   "notif": {
     "new_client": "Nouveau client",
     "new_client_detail": "{{email}} s'est inscrit",
-    "login_attempt": "Tentative de login",
+    "login_attempt": "Tentative de connexion",
     "login_attempt_detail": "3 échecs consécutifs sur {{user}}",
     "new_product": "Nouveau produit",
     "new_product_detail": "Le produit « Crédit Auto+ » a été ajouté",
@@ -464,13 +464,13 @@
     "field_username": "Nom d'utilisateur *",
     "field_username_ph": "ex: john_doe",
     "field_email": "Email *",
-    "field_email_ph": "john@bankreco.dz",
+    "field_email_ph": "exemple@gmail.com",
     "field_role": "Rôle *",
     "field_phone": "Téléphone",
-    "field_phone_ph": "0555 123 456",
+    "field_phone_ph": "+216 21 234 567",
     "section_client": "Informations client",
     "section_client_type": "Type de client",
-    "client_type_individual": "Personne physique",
+    "client_type_individual": "Particulier",
     "client_type_company": "Société",
     "section_company": "Profil société",
     "field_sector": "Secteur d'activité",

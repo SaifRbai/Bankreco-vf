@@ -221,7 +221,8 @@ class AuditLog(models.Model):
         ordering = ['-timestamp']
 
     def __str__(self):
-        return f"[{self.timestamp:%d/%m/%Y %H:%M}] {self.admin} → {self.get_action_display()} sur {self.target_user}"
+        admin_name = str(self.admin) if self.admin else "Système"
+        return f"[{self.timestamp:%d/%m/%Y %H:%M}] {admin_name} → {self.get_action_display()} sur {self.target_user}"
 
 
 class LoginHistory(models.Model):

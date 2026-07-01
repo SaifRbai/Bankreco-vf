@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
-from apps.accounts.models import User, Client, BankAdvisor
+from apps.accounts.models import User, Client, BankAdvisor, Administrator
 
 
 @login_required
@@ -572,6 +572,8 @@ class AdminUserCreateView(APIView):
                 matricule=data['matricule'],
                 branch=data['branch'],
             )
+        elif data['role'] == 'admin':
+            Administrator.objects.create(user=user)
 
         AuditLog.objects.create(
             admin=request.user,

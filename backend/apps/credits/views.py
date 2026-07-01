@@ -39,15 +39,29 @@ def _client_to_profile(client) -> dict:
 
 def _score_offer(client, offer):
     score = 0
+    missing = []
+    
     if client.sector_id and offer.sectors.filter(id=client.sector_id).exists():
         score += 35
+    else:
+        missing.append("Secteur d'activité non correspondant")
+        
     if client.primary_need and client.primary_need == offer.target_need:
         score += 30
+    else:
+        missing.append("Besoin cible non correspondant")
+
     if client.company_age_years is not None and client.company_age_years >= offer.min_company_age_years:
         score += 15
+    else:
+        missing.append("Ancienneté insuffisante")
+        
     if client.annual_revenue is not None and float(client.annual_revenue) >= float(offer.min_amount):
         score += 20
-    return score
+    else:
+        missing.append("Revenus insuffisants")
+            
+    return score, missing
 
 
 def _badge(score):
@@ -73,9 +87,10 @@ def _reason(score):
 def _rule_based_score_all(client, offers):
     result = []
     for offer in offers:
-        score = _score_offer(client, offer)
+        score, missing = _score_offer(client, offer)
         data = CreditOfferSerializer(offer).data
         data['score'] = score
+        data['missing_reasons'] = missing
         data['badge_label'] = _badge(score)
         data['compatibility_reason'] = _reason(score)
         result.append(data)
@@ -132,7 +147,10 @@ class RecommendedOffersView(views.APIView):
             )
 
         client = request.user.client_profile
-        offers = list(CreditOffer.objects.prefetch_related('sectors').all())
+        
+        # Filter offers based on user role
+        target_type = 'corporate' if request.user.role == 'client_societe' else 'individual'
+        offers = list(CreditOffer.objects.prefetch_related('sectors').filter(target_client_type=target_type))
         n_apps = CreditApplication.objects.count()
 
         mode = 'rules'

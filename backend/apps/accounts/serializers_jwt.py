@@ -16,7 +16,9 @@ class BankRecoTokenSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
+        # DRF SimpleJWT uses 'email' field for the identifier defined in USERNAME_FIELD
         email = attrs.get('email')
+        
         try:
             user = User.objects.get(email=email)
             if user.is_locked_out():
@@ -25,6 +27,7 @@ class BankRecoTokenSerializer(TokenObtainPairSerializer):
                 raise AuthenticationFailed("Compte inactif. Veuillez contacter votre administrateur.")
         except User.DoesNotExist:
             pass
+
 
         try:
             # Tenter l'authentification

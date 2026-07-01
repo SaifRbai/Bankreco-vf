@@ -150,22 +150,6 @@ export default function CreateUserPage() {
                   : `Compte créé pour ${success.email}. L'envoi d'email a échoué — communiquez le mot de passe ci-dessous.`}
               </p>
             </div>
-            {success.tempPassword && (
-              <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 text-left space-y-2">
-                <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">Mot de passe temporaire</p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 font-mono text-base font-bold text-amber-900 bg-amber-100 px-3 py-1.5 rounded-lg select-all">{success.tempPassword}</code>
-                  <button
-                    onClick={() => { navigator.clipboard.writeText(success.tempPassword!); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
-                    className="p-2 rounded-lg border border-amber-300 hover:bg-amber-100 transition-colors text-amber-700"
-                    title="Copier"
-                  >
-                    {copied ? <Check size={16} /> : <Copy size={16} />}
-                  </button>
-                </div>
-                <p className="text-xs text-amber-600">L'utilisateur devra changer ce mot de passe à la première connexion.</p>
-              </div>
-            )}
             <div className="flex flex-col gap-3 pt-2">
               <button
                 onClick={() => { setSuccess(null); reset() }}

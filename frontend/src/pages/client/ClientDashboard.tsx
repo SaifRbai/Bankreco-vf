@@ -27,6 +27,16 @@ interface ProfileData {
   segment: number | null
   segment_label: string | null
   completion_pct: number
+  missing_fields: string[]
+}
+
+const MISSING_FIELDS_MAP: Record<string, string> = {
+  capacite_epargne: 'Capacité d\'épargne',
+  charges_mensuelles: 'Charges mensuelles',
+  tolerance_risque: 'Tolérance au risque',
+  produits_detenus: 'Produits détenus',
+  projets: 'Projets',
+  priorites: 'Priorités',
 }
 
 interface RecommendationData {
@@ -463,13 +473,19 @@ export default function ClientDashboard() {
                       />
                     </div>
                     {(profile?.completion_pct ?? 0) < 100 && (
-                      <button
-                        onClick={() => navigate(questionnairePath)}
-                        className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
-                      >
-                        <ClipboardList size={12} /> {t('client_dashboard.btn_complete_cta')}
-                        <ArrowRight size={12} />
-                      </button>
+                      <div className="mt-4 p-3 bg-amber-50 rounded-xl text-xs text-amber-800">
+                        <p className="font-bold mb-1">Informations manquantes :</p>
+                        <ul className="list-disc list-inside">
+                          {profile?.missing_fields.map(f => <li key={f}>{MISSING_FIELDS_MAP[f] || f}</li>)}
+                        </ul>
+                        <button
+                          onClick={() => navigate(questionnairePath)}
+                          className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                        >
+                          <ClipboardList size={12} /> {t('client_dashboard.btn_complete_cta')}
+                          <ArrowRight size={12} />
+                        </button>
+                      </div>
                     )}
                   </div>
                 </motion.div>

@@ -32,7 +32,7 @@ class UserListSerializer(serializers.ModelSerializer):
 class CreateUserSerializer(serializers.Serializer):
     email = serializers.EmailField()
     username = serializers.CharField(max_length=150)
-    role = serializers.ChoiceField(choices=[('client', 'Client'), ('client_societe', 'Client Société'), ('advisor', 'Conseiller Bancaire')])
+    role = serializers.ChoiceField(choices=[('client', 'Client'), ('client_societe', 'Client Société'), ('advisor', 'Conseiller Bancaire'), ('admin', 'Administrateur')])
     telephone = serializers.CharField(max_length=20, required=False, allow_blank=True)
     matricule = serializers.CharField(max_length=50, required=False, allow_blank=True)
     branch = serializers.CharField(max_length=100, required=False, allow_blank=True)

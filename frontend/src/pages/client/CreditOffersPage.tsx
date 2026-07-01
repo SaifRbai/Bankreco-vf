@@ -160,7 +160,8 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
-  const { addToast } = useToastStore()
+  const [error, setError] = useState('')
+  const { push } = useToastStore()
 
   async function submit() {
     setLoading(true)
@@ -176,8 +177,10 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
         onSuccess()
         onClose()
       }, 1800)
-    } catch {
-      addToast({ type: 'error', message: 'Erreur lors de la soumission de la demande.' })
+    } catch (err: any) {
+      const errMsg = err?.response?.data?.detail || err?.response?.data?.error || err?.message || 'Erreur lors de la soumission de la demande.'
+      setError(errMsg)
+      push(errMsg, 'error')
     } finally {
       setLoading(false)
     }
@@ -309,6 +312,14 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
           </div>
           <h3 className="font-bold text-deep-blue text-base leading-tight">{offer.title}</h3>
           <p className="text-xs text-gray-500 mt-1 italic">{offer.compatibility_reason}</p>
+          {offer.score === 0 && offer.missing_reasons && offer.missing_reasons.length > 0 && (
+            <div className="mt-2 text-xs text-red-600 bg-red-50 p-2 rounded-lg">
+              <p className="font-semibold">Critères non remplis :</p>
+              <ul className="list-disc list-inside">
+                {offer.missing_reasons.map((reason, i) => <li key={i}>{reason}</li>)}
+              </ul>
+            </div>
+          )}
         </div>
         <div className="shrink-0 text-right">
           <p className="text-xl font-black text-primary">{offer.interest_rate}%</p>
@@ -567,7 +578,6 @@ function Section({ title, icon, offers, collapsible = false, onApplied, compareL
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function CreditOffersPage() {
-  const { t } = useTranslation()
   const { push } = useToastStore()
   const [offers, setOffers] = useState<CreditOffer[]>([])
   const [mode, setMode] = useState<'rules' | 'ml'>('rules')

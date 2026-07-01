@@ -33,6 +33,11 @@ class CreditOffer(models.Model):
     interest_rate = models.DecimalField(max_digits=5, decimal_places=2)
     target_need = models.CharField(max_length=20, choices=NEED_CHOICES)
     min_company_age_years = models.IntegerField(default=0)
+    target_client_type = models.CharField(
+        max_length=20,
+        choices=[('individual', 'Particulier'), ('corporate', 'Société')],
+        default='individual'
+    )
     sectors = models.ManyToManyField(Sector, through='OfferSector', related_name='offers')
     created_at = models.DateTimeField(auto_now_add=True)
 

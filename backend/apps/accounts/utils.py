@@ -20,12 +20,13 @@ def generate_temp_password(length=12):
 
 def send_account_creation_email(user, temp_password):
     subject = "Votre compte BankReco a été créé"
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')
     context = {
         'username': user.username,
         'email': user.email,
         'temp_password': temp_password,
         'role': user.get_role_display(),
-        'login_url': 'http://127.0.0.1:8000/auth/invite/',
+        'login_url': f'{frontend_url}/login',
     }
     html_message = render_to_string('email/account_created.html', context)
     plain_message = render_to_string('email/account_created.txt', context)
@@ -42,15 +43,12 @@ def send_account_creation_email(user, temp_password):
 
 def send_account_unlocked_email(user):
     subject = "Votre compte BankReco a été débloqué"
-    context = {
-        'username': user.username,
-        'login_url': 'http://localhost:5173/login',
-    }
-    # Utilisation de templates simples ou texte brut pour éviter les erreurs de chemin
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173')
+    login_url = f'{frontend_url}/login'
     plain_message = (
         f"Bonjour {user.username},\n\n"
         f"Votre compte BankReco a été débloqué par un administrateur.\n"
-        f"Vous pouvez maintenant vous connecter à votre espace : {context['login_url']}\n\n"
+        f"Vous pouvez maintenant vous connecter à votre espace : {login_url}\n\n"
         f"BankReco"
     )
 

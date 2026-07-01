@@ -77,7 +77,7 @@ class CreditApplicationSerializer(serializers.ModelSerializer):
             'requested_amount', 'requested_duration_months',
             'message', 'status', 'created_at',
         ]
-        read_only_fields = ['id', 'status', 'created_at', 'offer_title']
+        read_only_fields = ['id', 'status', 'created_at', 'offer_title', 'offer']
 
 
 class CreditOfferWriteSerializer(serializers.ModelSerializer):

@@ -154,11 +154,20 @@ export default function UsersListPage() {
   }, [])
 
   async function handleToggle(userId: number) {
+    // Optimistic update
+    setData(prev => prev ? {
+      ...prev,
+      results: prev.results.map(u => u.id === userId ? { ...u, is_active: !u.is_active } : u)
+    } : null)
+
     try {
       await adminApi.toggleUser(userId)
       push(t('users_page.toast_status_ok'), 'success')
+      // Refetch to ensure data consistency with backend
       fetchUsers()
     } catch {
+      // Revert if error
+      fetchUsers()
       push(t('users_page.toast_status_err'), 'error')
     }
     setConfirm(null)
