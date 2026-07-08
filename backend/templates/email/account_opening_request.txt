@@ -1,0 +1,11 @@
+Bonjour,
+
+Un utilisateur vient de s'inscrire et souhaite ouvrir un compte BankReco :
+
+- Nom d'utilisateur : {{ username }}
+- Email : {{ email }}
+- Rôle : {{ role }}
+
+Veuillez vous connecter à l'interface d'administration pour valider ou gérer ce nouveau compte.
+
+Cet email a été envoyé automatiquement par BankReco.

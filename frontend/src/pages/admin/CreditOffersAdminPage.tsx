@@ -11,9 +11,9 @@ import ConfirmDialog from '../../components/ConfirmDialog'
 import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
 
-interface Sector { id: number; name: string; description: string }
+interface Sector { id: number; name: Record<string, string> | string; description: Record<string, string> | string }
 interface CreditOffer {
-  id: number; title: string; description: string
+  id: number; title: Record<string, string> | string; description: Record<string, string> | string
   min_amount: number; max_amount: number
   min_duration_months: number; max_duration_months: number
   interest_rate: number; target_need: string
@@ -49,6 +49,15 @@ const NEED_LABELS: Record<string, string> = {
 }
 
 function OfferCard({ offer, onEdit, onDelete }: { offer: CreditOffer; onEdit: (o: CreditOffer) => void; onDelete: (o: CreditOffer) => void }) {
+  const { i18n } = useTranslation()
+  const lang = i18n.language
+  
+  const getLocalized = (field: Record<string, string> | string | undefined | null) => {
+    if (!field) return ''
+    if (typeof field === 'string') return field
+    return field[lang] || field['fr'] || field['en'] || Object.values(field)[0] || ''
+  }
+
   return (
     <motion.div layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-2xl shadow border border-modern-gray">
@@ -59,7 +68,7 @@ function OfferCard({ offer, onEdit, onDelete }: { offer: CreditOffer; onEdit: (o
               <CreditCard size={16} className="text-deep-blue" />
             </div>
             <div>
-              <p className="font-semibold text-deep-blue text-sm leading-snug">{offer.title}</p>
+              <p className="font-semibold text-deep-blue text-sm leading-snug">{getLocalized(offer.title)}</p>
               <span className="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary mt-0.5">
                 {NEED_LABELS[offer.target_need] ?? offer.target_need}
               </span>
@@ -67,7 +76,7 @@ function OfferCard({ offer, onEdit, onDelete }: { offer: CreditOffer; onEdit: (o
           </div>
         </div>
 
-        <p className="text-xs text-gray-500 line-clamp-2">{offer.description}</p>
+        <p className="text-xs text-gray-500 line-clamp-2">{getLocalized(offer.description)}</p>
 
         <div className="grid grid-cols-2 gap-2 text-xs text-gray-600">
           <div><span className="font-medium text-gray-400">Montant :</span> {Number(offer.min_amount).toLocaleString()} – {Number(offer.max_amount).toLocaleString()} TND</div>
@@ -80,7 +89,7 @@ function OfferCard({ offer, onEdit, onDelete }: { offer: CreditOffer; onEdit: (o
           <div className="flex flex-wrap gap-1">
             {offer.sectors.map((s) => (
               <span key={s.id} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface text-xs text-gray-500 border border-modern-gray">
-                <Tag size={9} /> {s.name}
+                <Tag size={9} /> {getLocalized(s.name)}
               </span>
             ))}
           </div>
@@ -102,8 +111,15 @@ function OfferCard({ offer, onEdit, onDelete }: { offer: CreditOffer; onEdit: (o
 }
 
 export default function CreditOffersAdminPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { push } = useToastStore()
+  const lang = i18n.language
+
+  const getLocalized = (field: Record<string, string> | string | undefined | null) => {
+    if (!field) return ''
+    if (typeof field === 'string') return field
+    return field[lang] || field['fr'] || field['en'] || Object.values(field)[0] || ''
+  }
 
   const [offers, setOffers] = useState<CreditOffer[]>([])
   const [sectors, setSectors] = useState<Sector[]>([])
@@ -123,8 +139,8 @@ export default function CreditOffersAdminPage() {
   const [deleteSectorTarget, setDeleteSectorTarget] = useState<Sector | null>(null)
   const [selectedSectorIds, setSelectedSectorIds] = useState<number[]>([])
 
-  const offerForm = useForm<OfferForm>({ resolver: zodResolver(offerSchema) })
-  const sectorForm = useForm<SectorForm>({ resolver: zodResolver(sectorSchema) })
+  const offerForm = useForm<OfferForm>({ resolver: zodResolver(offerSchema) as any })
+  const sectorForm = useForm<SectorForm>({ resolver: zodResolver(sectorSchema) as any })
 
   async function fetchAll() {
     setLoading(true)
@@ -153,12 +169,20 @@ export default function CreditOffersAdminPage() {
     setEditingOffer(offer)
     const ids = offer.sectors.map((s) => s.id)
     setSelectedSectorIds(ids)
+    
+    // Already using component-level getLocalized
+
     offerForm.reset({
-      title: offer.title, description: offer.description,
-      min_amount: offer.min_amount, max_amount: offer.max_amount,
-      min_duration_months: offer.min_duration_months, max_duration_months: offer.max_duration_months,
-      interest_rate: offer.interest_rate, target_need: offer.target_need as OfferForm['target_need'],
-      min_company_age_years: offer.min_company_age_years, sector_ids: ids,
+      title: getLocalized(offer.title),
+      description: getLocalized(offer.description),
+      min_amount: offer.min_amount,
+      max_amount: offer.max_amount,
+      min_duration_months: offer.min_duration_months,
+      max_duration_months: offer.max_duration_months,
+      interest_rate: offer.interest_rate,
+      target_need: offer.target_need as OfferForm['target_need'],
+      min_company_age_years: offer.min_company_age_years,
+      sector_ids: ids,
     })
     setOfferModal(true)
   }
@@ -170,7 +194,14 @@ export default function CreditOffersAdminPage() {
   async function onSubmitOffer(data: OfferForm) {
     setSavingOffer(true)
     try {
-      const payload = { ...data, sector_ids: selectedSectorIds }
+      // Re-wrap localized fields into the expected JSON structure
+      const payload = { 
+        ...data, 
+        title: { fr: data.title, en: '', ar: '' },
+        description: { fr: data.description, en: '', ar: '' },
+        sector_ids: selectedSectorIds 
+      }
+      
       if (editingOffer) {
         await adminApi.updateCreditOffer(editingOffer.id, payload)
         push(t('credit_offers_admin.toast_updated'), 'success')
@@ -207,7 +238,7 @@ export default function CreditOffersAdminPage() {
 
   function openEditSector(s: Sector) {
     setEditingSector(s)
-    sectorForm.reset({ name: s.name, description: s.description })
+    sectorForm.reset({ name: getLocalized(s.name), description: getLocalized(s.description) })
     setSectorModal(true)
   }
 
@@ -272,7 +303,7 @@ export default function CreditOffersAdminPage() {
                   </h2>
                   <button onClick={() => setOfferModal(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
                 </div>
-                <form onSubmit={offerForm.handleSubmit(onSubmitOffer)} className="p-6 space-y-4">
+                <form onSubmit={offerForm.handleSubmit(onSubmitOffer as any)} className="p-6 space-y-4">
                   <div>
                     <label className="form-label">{t('credit_offers_admin.field_title')} *</label>
                     <input {...offerForm.register('title')} className="form-input" placeholder="ex: Crédit Investissement PME" />
@@ -325,7 +356,7 @@ export default function CreditOffersAdminPage() {
                       {sectors.map((s) => (
                         <button key={s.id} type="button" onClick={() => toggleSectorId(s.id)}
                           className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-all ${selectedSectorIds.includes(s.id) ? 'bg-deep-blue text-white border-deep-blue' : 'bg-white text-gray-600 border-modern-gray hover:border-deep-blue'}`}>
-                          {s.name}
+                          {getLocalized(s.name)}
                         </button>
                       ))}
                       {sectors.length === 0 && <p className="text-xs text-gray-400">{t('credit_offers_admin.no_sectors_available')}</p>}
@@ -356,7 +387,7 @@ export default function CreditOffersAdminPage() {
                   </h2>
                   <button onClick={() => setSectorModal(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
                 </div>
-                <form onSubmit={sectorForm.handleSubmit(onSubmitSector)} className="p-6 space-y-4">
+                <form onSubmit={sectorForm.handleSubmit(onSubmitSector as any)} className="p-6 space-y-4">
                   <div>
                     <label className="form-label">{t('credit_offers_admin.sector_name')} *</label>
                     <input {...sectorForm.register('name')} className="form-input" placeholder="ex: Agriculture" />
@@ -460,8 +491,8 @@ export default function CreditOffersAdminPage() {
                   <tbody className="divide-y divide-modern-gray">
                     {sectors.map((s) => (
                       <tr key={s.id} className="hover:bg-surface/50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-deep-blue">{s.name}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{s.description || '—'}</td>
+                        <td className="px-4 py-3 font-medium text-deep-blue">{getLocalized(s.name)}</td>
+                        <td className="px-4 py-3 text-gray-500 text-xs">{getLocalized(s.description) || '—'}</td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <button onClick={() => openEditSector(s)} className="p-1.5 rounded-lg text-deep-blue hover:bg-surface transition-colors"><Edit2 size={14} /></button>

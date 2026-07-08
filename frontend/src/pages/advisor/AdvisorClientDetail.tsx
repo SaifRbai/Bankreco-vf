@@ -15,8 +15,9 @@ import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
 import {
   formatDT, formatDateFR,
-  translateSituationFamiliale, translateSituationPro, translateToleranceRisque, getInitials,
+  translateSituationFamiliale, translateSituationPro, translateToleranceRisque, translateProductType, getInitials,
 } from '../../utils/format'
+import { useLocalized } from '../../hooks/useLocalized'
 
 interface ClientUser  { id: number; username: string; email: string; is_active: boolean; date_joined?: string }
 interface FinancialProfile {
@@ -26,7 +27,7 @@ interface FinancialProfile {
   produits_detenus: string[]; projets: string[]; priorites: string[]
   segment_label: string | null; completion_pct: number
 }
-interface RecoItem { id: number; product: { id: number; nom: string; type: string }; score_relevance: number; justification: string; statut: 'pending' | 'accepted' | 'rejected'; date_generation: string }
+interface RecoItem { id: number; product: { id: number; nom: string | Record<string, string>; type: string }; score_relevance: number; justification: string; statut: 'pending' | 'accepted' | 'rejected'; date_generation: string }
 interface Engagement { total: number; accepted: number; rejected: number; pending: number; acceptance_rate: number | null }
 interface ClientDetailData { client: ClientUser; financial_profile: FinancialProfile | null; top_recommendations: RecoItem[]; recommendation_history?: RecoItem[]; engagement?: Engagement }
 
@@ -91,6 +92,7 @@ export default function AdvisorClientDetail() {
   const navigate = useNavigate()
   const { push } = useToastStore()
   const { t } = useTranslation()
+  const { getLocalized } = useLocalized()
 
   const [data, setData] = useState<ClientDetailData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -401,7 +403,7 @@ export default function AdvisorClientDetail() {
                             <div className="flex items-start gap-2 justify-between">
                               <div className="flex items-center gap-2">
                                 <ProductTypeIcon type={reco.product.type as any} size="sm" />
-                                <p className="text-sm font-semibold text-amber-800 leading-snug">{reco.product.nom}</p>
+                                <p className="text-sm font-semibold text-amber-800 leading-snug">{getLocalized(reco.product.nom)}</p>
                               </div>
                               <StatusBadge status={reco.statut} />
                             </div>
@@ -480,7 +482,7 @@ export default function AdvisorClientDetail() {
                             <td className="py-2 pr-3 font-medium text-amber-800">
                               <div className="flex items-center gap-2">
                                 <ProductTypeIcon type={reco.product.type as any} size="sm" />
-                                <span>{reco.product.nom}</span>
+                                <span>{getLocalized(reco.product.nom)}</span>
                               </div>
                             </td>
                             <td className="py-2 pr-3 text-xs text-gray-500 capitalize">{reco.product.type}</td>
@@ -496,28 +498,28 @@ export default function AdvisorClientDetail() {
               )}
 
               {/* Recommandation manuelle */}
-              <Section title="Recommandation manuelle" icon={Send}>
+              <Section title={t('advisor_notes.reco_section_title') || "Recommandation manuelle"} icon={Send}>
                 <div className="space-y-3">
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Produit bancaire</label>
+                    <label className="text-xs text-gray-500 block mb-1">{t('advisor_notes.product_label')}</label>
                     <select
                       value={manualProductId}
                       onChange={(e) => setManualProductId(e.target.value)}
                       className="form-input text-sm"
                     >
-                      <option value="">— Sélectionner un produit —</option>
+                      <option value="">— {t('advisor_notes.select_product')} —</option>
                       {products.map((p) => (
-                        <option key={p.id} value={p.id}>{p.nom} ({p.type})</option>
+                        <option key={p.id} value={p.id}>{getLocalized(p.nom)} ({translateProductType(p.type)})</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 block mb-1">Justification</label>
+                    <label className="text-xs text-gray-500 block mb-1">{t('advisor_notes.justification_label')}</label>
                     <textarea
                       value={manualJustification}
                       onChange={(e) => setManualJustification(e.target.value)}
                       rows={3}
-                      placeholder="Expliquez pourquoi ce produit correspond au profil du client..."
+                      placeholder={t('advisor_notes.justification_placeholder')}
                       className="form-input resize-none text-sm"
                     />
                   </div>
@@ -527,7 +529,7 @@ export default function AdvisorClientDetail() {
                     className="flex items-center gap-2 btn-primary px-4 py-2 text-sm disabled:opacity-50"
                   >
                     <Send size={14} />
-                    {sendingReco ? 'Envoi...' : 'Pousser la recommandation'}
+                    {sendingReco ? t('common.loading') : t('advisor_notes.btn_push')}
                   </button>
                 </div>
               </Section>

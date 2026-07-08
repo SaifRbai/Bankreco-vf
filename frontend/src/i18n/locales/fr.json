@@ -440,16 +440,23 @@
   },
   "advisor_notes": {
     "section_title": "Notes CRM",
-    "placeholder": "Ajouter une note sur ce client… (Ctrl+Entrée pour valider)",
+    "placeholder": "Ajouter une note... (Ctrl+Entrée pour valider)",
     "btn_add": "Ajouter",
     "btn_adding": "Ajout...",
     "no_notes": "Aucune note pour ce client.",
     "toast_added": "Note ajoutée",
     "toast_deleted": "Note supprimée",
-    "toast_err": "Erreur lors de l'opération"
+    "toast_err": "Erreur lors de l'opération",
+    "product_label": "Produit bancaire",
+    "select_product": "Sélectionner un produit",
+    "justification_label": "Justification",
+    "justification_placeholder": "Expliquez pourquoi ce produit correspond...",
+    "btn_push": "Pousser la recommandation",
+    "reco_section_title": "Recommandation manuelle"
   },
   "profile_radar": {
     "section_title": "Profil financier",
+    "section_desc": "Ce graphique illustre votre équilibre financier à travers 6 indicateurs clés : tolérance au risque, capacité d'épargne, stabilité, complétion du profil, diversification des actifs et vos projets financiers.",
     "axis_risk": "Tolérance risque",
     "axis_savings": "Capacité épargne",
     "axis_stability": "Stabilité",
@@ -556,6 +563,7 @@
     "children": "Nombre d'enfants",
     "income": "Revenus nets",
     "section_financial": "Profil financier",
+    "section_financial_desc": "Définissez votre capacité d'épargne, vos charges et votre tolérance au risque pour optimiser vos recommandations.",
     "btn_edit": "Modifier",
     "field_savings": "Capacité d'épargne (DT)",
     "field_charges": "Charges mensuelles (DT)",

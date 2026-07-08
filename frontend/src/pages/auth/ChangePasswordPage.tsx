@@ -48,9 +48,9 @@ function getPasswordStrength(password: string, t: (key: string) => string): Pass
 }
 
 export default function ChangePasswordPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { user, setMustChangePassword, login } = useAuthStore()
+    const { user, setMustChangePassword, login } = useAuthStore()
   const [showCurrent, setShowCurrent] = useState(false)
   const [showNew, setShowNew] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -81,9 +81,9 @@ export default function ChangePasswordPage() {
       }
       setSuccess(true)
       setTimeout(() => {
-        if (user?.role === 'admin') navigate('/admin/dashboard')
-        else if (user?.role === 'advisor') navigate('/advisor/portfolio')
-        else navigate('/client/dashboard')
+          if (user?.role === 'admin') navigate('/admin/dashboard')
+          else if (user?.role === 'advisor') navigate('/advisor/portfolio')
+          else navigate('/client/dashboard')
       }, 1800)
     } catch (err: unknown) {
       const e = err as { response?: { data?: { detail?: string; old_password?: string; new_password?: string } } }
@@ -99,7 +99,7 @@ export default function ChangePasswordPage() {
   }
 
   if (!user) {
-    navigate('/login')
+      navigate('/login')
     return null
   }
 

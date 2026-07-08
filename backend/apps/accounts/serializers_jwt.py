@@ -21,6 +21,7 @@ class BankRecoTokenSerializer(TokenObtainPairSerializer):
         
         try:
             user = User.objects.get(email=email)
+            user.refresh_from_db() # Ensure fresh data
             if user.is_locked_out():
                 raise AuthenticationFailed("Authentication failed. Your account is locked. Please contact the CUSTOMER RELATIONSHIP CENTER on 31 31 18 18, or your branch to unlock it.")
             if not user.is_active:
@@ -51,8 +52,23 @@ class BankRecoTokenSerializer(TokenObtainPairSerializer):
             try:
                 user = User.objects.get(email=email)
                 user.register_failed_attempt()
+                
+                # Alerte sur 3ème tentative
+                if user.failed_login_attempts == 3:
+                    try:
+                        from .utils import send_failed_login_attempt_email
+                        send_failed_login_attempt_email(user)
+                    except Exception as ex:
+                        print(f"Erreur envoi mail alerte: {ex}")
+
                 remaining = max(0, 5 - user.failed_login_attempts)
                 if user.is_locked_out():
+                    # Alerte de verrouillage
+                    try:
+                        from .utils import send_account_locked_email
+                        send_account_locked_email(user)
+                    except Exception as ex:
+                        print(f"Erreur envoi mail verrouillage: {ex}")
                     raise AuthenticationFailed("Authentication failed. Your account is locked. Please contact the CUSTOMER RELATIONSHIP CENTER on 31 31 18 18, or your branch to unlock it.")
                 raise AuthenticationFailed(f"Identifiants invalides. Tentatives restantes : {remaining}/5")
             except User.DoesNotExist:
@@ -63,8 +79,23 @@ class BankRecoTokenSerializer(TokenObtainPairSerializer):
             try:
                 user = User.objects.get(email=email)
                 user.register_failed_attempt()
+                
+                # Alerte sur 3ème tentative
+                if user.failed_login_attempts == 3:
+                    try:
+                        from .utils import send_failed_login_attempt_email
+                        send_failed_login_attempt_email(user)
+                    except Exception as ex:
+                        print(f"Erreur envoi mail alerte: {ex}")
+
                 remaining = max(0, 5 - user.failed_login_attempts)
                 if user.is_locked_out():
+                    # Alerte de verrouillage
+                    try:
+                        from .utils import send_account_locked_email
+                        send_account_locked_email(user)
+                    except Exception as ex:
+                        print(f"Erreur envoi mail verrouillage: {ex}")
                     raise AuthenticationFailed("Authentication failed. Your account is locked. Please contact the CUSTOMER RELATIONSHIP CENTER on 31 31 18 18, or your branch to unlock it.")
                 raise AuthenticationFailed(f"Identifiants invalides. Tentatives restantes : {remaining}/5")
             except User.DoesNotExist:

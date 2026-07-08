@@ -162,6 +162,14 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
   const { push } = useToastStore()
+  const { i18n } = useTranslation()
+  const lang = i18n.language
+
+  const getLocalized = (field: Record<string, string> | string | undefined | null) => {
+    if (!field) return ''
+    if (typeof field === 'string') return field
+    return field[lang] || field['fr'] || field['en'] || Object.values(field)[0] || ''
+  }
 
   async function submit() {
     setLoading(true)
@@ -204,7 +212,7 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
             <CheckCircle size={48} className="text-green-500" />
             <p className="font-bold text-deep-blue text-lg">Demande envoyée !</p>
             <p className="text-sm text-gray-500 text-center">
-              Votre demande pour <strong>{offer.title}</strong> a été soumise avec succès.
+              Votre demande pour <strong>{getLocalized(offer.title)}</strong> a été soumise avec succès.
             </p>
           </div>
         ) : (
@@ -214,7 +222,7 @@ function ApplicationModal({ offer, initialAmount, initialDuration, onClose, onSu
                 <CreditCard size={20} className="text-deep-blue" />
               </div>
               <div>
-                <p className="font-bold text-deep-blue">{offer.title}</p>
+                <p className="font-bold text-deep-blue">{getLocalized(offer.title)}</p>
                 <p className="text-xs text-gray-500">Demande de crédit</p>
               </div>
             </div>
@@ -285,6 +293,16 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
   const isDisabled = !isSelected && compareList.length >= 3
   const [simOpen, setSimOpen] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
+  
+  const { i18n } = useTranslation()
+  const lang = i18n.language
+  
+  const getLocalized = (field: Record<string, string> | string | undefined | null) => {
+    if (!field) return ''
+    if (typeof field === 'string') return field
+    return field[lang] || field['fr'] || field['en'] || Object.values(field)[0] || ''
+  }
+
   const [applyAmount, setApplyAmount] = useState(
     Math.round((Number(offer.min_amount) + Number(offer.max_amount)) / 2)
   )
@@ -310,7 +328,7 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
             </span>
             <span className="text-xs text-gray-400 font-medium">Score {offer.score}/100</span>
           </div>
-          <h3 className="font-bold text-deep-blue text-base leading-tight">{offer.title}</h3>
+          <h3 className="font-bold text-deep-blue text-base leading-tight">{getLocalized(offer.title)}</h3>
           <p className="text-xs text-gray-500 mt-1 italic">{offer.compatibility_reason}</p>
           {offer.score === 0 && offer.missing_reasons && offer.missing_reasons.length > 0 && (
             <div className="mt-2 text-xs text-red-600 bg-red-50 p-2 rounded-lg">
@@ -327,7 +345,7 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
         </div>
       </div>
 
-      <p className="text-sm text-gray-600 leading-relaxed">{offer.description}</p>
+      <p className="text-sm text-gray-600 leading-relaxed">{getLocalized(offer.description)}</p>
 
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-2 text-xs">
@@ -350,11 +368,12 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
         <div className="flex flex-wrap gap-1">
           {offer.sectors.map(s => (
             <span key={s.id} className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-              {s.name}
+              {getLocalized(s.name)}
             </span>
           ))}
         </div>
       )}
+...
 
       {/* Actions */}
       <div className="flex gap-2 mt-1">
@@ -415,13 +434,21 @@ function OfferCard({ offer, onApplied, compareList, onToggleCompare }: OfferCard
 // ── CompareModal ──────────────────────────────────────────────────────────────
 
 function CompareModal({ offers, onClose }: { offers: CreditOffer[]; onClose: () => void }) {
+  const { i18n } = useTranslation()
+  const lang = i18n.language
+  const getLocalized = (field: Record<string, string> | string | undefined | null) => {
+    if (!field) return ''
+    if (typeof field === 'string') return field
+    return field[lang] || field['fr'] || field['en'] || Object.values(field)[0] || ''
+  }
+
   const rows: { label: string; render: (o: CreditOffer) => React.ReactNode }[] = [
     { label: 'Score', render: o => <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badgeStyle(o.score)}`}>{o.score}/100</span> },
     { label: 'Taux annuel', render: o => <span className="font-bold text-primary">{o.interest_rate}%</span> },
     { label: 'Montant', render: o => <span className="text-xs">{fmt(Number(o.min_amount))} – {fmt(Number(o.max_amount))} TND</span> },
     { label: 'Durée', render: o => <span className="text-xs">{o.min_duration_months} – {o.max_duration_months} mois</span> },
     { label: 'Besoin cible', render: o => <span className="text-xs capitalize">{o.target_need}</span> },
-    { label: 'Secteurs', render: o => o.sectors.length > 0 ? <span className="text-xs">{o.sectors.map(s => s.name).join(', ')}</span> : <span className="text-xs text-gray-400">Tous</span> },
+    { label: 'Secteurs', render: o => o.sectors.length > 0 ? <span className="text-xs">{o.sectors.map(s => getLocalized(s.name)).join(', ')}</span> : <span className="text-xs text-gray-400">Tous</span> },
   ]
 
   return (
@@ -450,7 +477,7 @@ function CompareModal({ offers, onClose }: { offers: CreditOffer[]; onClose: () 
                 <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wide w-32">Critère</th>
                 {offers.map(o => (
                   <th key={o.id} className="px-5 py-3 text-center">
-                    <p className="font-bold text-deep-blue text-sm leading-tight">{o.title}</p>
+                    <p className="font-bold text-deep-blue text-sm leading-tight">{getLocalized(o.title)}</p>
                   </th>
                 ))}
               </tr>

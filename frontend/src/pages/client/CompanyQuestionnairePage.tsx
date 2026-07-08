@@ -10,10 +10,11 @@ import SidebarLayout from '../../components/SidebarLayout'
 import StepWizard, { type WizardStep } from '../../components/StepWizard'
 import { useToastStore } from '../../components/Toast'
 import { creditsApi, type Sector, type CreditOffer } from '../../api/credits'
+import { useLocalized } from '../../hooks/useLocalized'
 
 const schema = z.object({
-  sector_id: z.coerce.number({ invalid_type_error: 'Sélectionnez un secteur' }).min(1, 'Requis'),
-  primary_need: z.enum(['investissement', 'trésorerie', 'équipement', 'immobilier', 'export'], {
+  sector_id: z.coerce.number().min(1, 'Sélectionnez un secteur'),
+  primary_need: z.enum(['investissement', 'trésorerie', 'équipement', 'immobilier', 'export'] as const, {
     errorMap: () => ({ message: 'Sélectionnez un besoin' }),
   }),
   company_age_years: z.coerce.number().min(0, 'Min 0').max(200, 'Max 200'),
@@ -39,14 +40,15 @@ const NEED_OPTIONS: { value: FormData['primary_need']; labelKey: string }[] = [
 export default function CompanyQuestionnairePage() {
   const navigate = useNavigate()
   const { push } = useToastStore()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { getLocalized } = useLocalized()
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
   const [sectors, setSectors] = useState<Sector[]>([])
   const [recommendedOffers, setRecommendedOffers] = useState<CreditOffer[]>([])
 
   const { register, handleSubmit, trigger, watch, setValue, formState: { errors } } =
-    useForm<FormData>({ resolver: zodResolver(schema) })
+    useForm<FormData>({ resolver: zodResolver(schema) as any })
 
   const selectedNeed = watch('primary_need')
 
@@ -118,11 +120,11 @@ export default function CompanyQuestionnairePage() {
                         <CreditCard size={15} className="text-deep-blue" />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-semibold text-deep-blue text-sm truncate">{offer.title}</p>
+                        <p className="font-semibold text-deep-blue text-sm truncate">{getLocalized(offer.title)}</p>
                         <div className="flex flex-wrap gap-1 mt-0.5">
                           {offer.sectors?.map((s) => (
                             <span key={s.id} className="inline-flex items-center gap-1 text-[10px] text-gray-400">
-                              <Tag size={9} />{s.name}
+                              <Tag size={9} />{getLocalized(s.name)}
                             </span>
                           ))}
                         </div>
@@ -168,7 +170,7 @@ export default function CompanyQuestionnairePage() {
             <select {...register('sector_id', { valueAsNumber: true })} className="form-input">
               <option value="">{t('common.select_placeholder')}</option>
               {sectors.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
+                <option key={s.id} value={s.id}>{getLocalized(s.name)}</option>
               ))}
             </select>
             {errors.sector_id && <p className="form-error">{errors.sector_id.message}</p>}
@@ -252,7 +254,7 @@ export default function CompanyQuestionnairePage() {
         <StepWizard
           steps={steps}
           onValidateStep={(i) => trigger(STEP_FIELDS[i])}
-          onComplete={handleSubmit(onSubmit)}
+          onComplete={handleSubmit(onSubmit as any)}
           submitting={submitting}
           completeLabel={t('company_questionnaire.btn_submit')}
           submittingLabel={t('company_questionnaire.btn_saving')}

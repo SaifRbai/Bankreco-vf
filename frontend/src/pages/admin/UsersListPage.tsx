@@ -154,19 +154,36 @@ export default function UsersListPage() {
   }, [])
 
   async function handleToggle(userId: number) {
-    // Optimistic update
-    setData(prev => prev ? {
-      ...prev,
-      results: prev.results.map(u => u.id === userId ? { ...u, is_active: !u.is_active } : u)
-    } : null)
-
     try {
-      await adminApi.toggleUser(userId)
+      console.log('Activating/Deactivating user:', userId);
+      console.log('Current activeFilter:', activeFilter);
+      const targetUser = data?.results.find(u => u.id === userId);
+      const targetState = targetUser ? !targetUser.is_active : true;
+      
+      const response = await adminApi.toggleUser(userId, { is_active: targetState })
+      console.log('Response from backend:', response.data);
+      
+      // Update local state based on the actual response from the backend
+      setData(prev => prev ? {
+        ...prev,
+        results: prev.results.map(u => 
+          u.id === userId ? { ...u, is_active: response.data.is_active } : u
+        )
+      } : null)
+      
       push(t('users_page.toast_status_ok'), 'success')
-      // Refetch to ensure data consistency with backend
-      fetchUsers()
-    } catch {
-      // Revert if error
+
+      // If we just activated a user, and we were filtering for inactive users,
+      // clear the filter to keep the user visible.
+      if (response.data.is_active === true && activeFilter === 'false') {
+        console.log('Clearing inactive filter...');
+        const next = new URLSearchParams(searchParams)
+        next.delete('is_active')
+        next.set('page', '1')
+        setSearchParams(next)
+      }
+    } catch (e) {
+      console.error('Toggle failed:', e);
       fetchUsers()
       push(t('users_page.toast_status_err'), 'error')
     }
@@ -214,13 +231,12 @@ export default function UsersListPage() {
       currentAdvisorId: user.client_profile?.advisor ?? null,
     })
     setSelectedAdvisor(user.client_profile?.advisor ? String(user.client_profile.advisor) : '')
-    if (advisors.length === 0) {
-      try {
-        const res = await adminApi.listAdvisors()
-        setAdvisors(res.data)
-      } catch {
-        push(t('users_page.toast_advisors_err'), 'error')
-      }
+    
+    try {
+      const res = await adminApi.listAdvisors()
+      setAdvisors(res.data)
+    } catch {
+      push(t('users_page.toast_advisors_err'), 'error')
     }
   }
 
@@ -274,9 +290,11 @@ export default function UsersListPage() {
         }
         onConfirm={() => {
           if (!confirm) return
-          if (confirm.type === 'toggle') handleToggle(confirm.userId)
-          if (confirm.type === 'delete') handleDelete(confirm.userId)
-          if (confirm.type === 'unlock') handleUnlock(confirm.userId)
+          const { type, userId } = confirm
+          setConfirm(null)
+          if (type === 'toggle') handleToggle(userId)
+          if (type === 'delete') handleDelete(userId)
+          if (type === 'unlock') handleUnlock(userId)
         }}
         onCancel={() => setConfirm(null)}
         />

@@ -1,0 +1,5 @@
+Bonjour {{ username }},
+
+Une tentative de connexion suspecte a été détectée sur votre compte BankReco. Si ce n'est pas vous, veuillez sécuriser votre compte.
+
+L'équipe BankReco

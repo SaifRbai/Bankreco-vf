@@ -2,14 +2,14 @@ import apiClient from './client'
 
 export interface Sector {
   id: number
-  name: string
-  description: string
+  name: Record<string, string> | string
+  description: Record<string, string> | string
 }
 
 export interface CreditOffer {
   id: number
-  title: string
-  description: string
+  title: Record<string, string> | string
+  description: Record<string, string> | string
   min_amount: number
   max_amount: number
   min_duration_months: number

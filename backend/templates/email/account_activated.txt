@@ -1,0 +1,7 @@
+Bonjour {{ username }},
+
+Votre compte BankReco a été activé avec succès.
+
+Vous pouvez dès maintenant vous connecter à votre espace sécurisé : {{ login_url }}
+
+Cet email a été envoyé automatiquement par BankReco.

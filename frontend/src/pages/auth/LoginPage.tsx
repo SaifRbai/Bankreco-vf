@@ -86,10 +86,10 @@ export default function LoginPage() {
       const { access, refresh } = res.data
       login(access, refresh)
       const user = useAuthStore.getState().user
-      if (user?.must_change_password) navigate('/change-password')
-      else if (user?.role === 'admin') navigate('/admin/dashboard')
-      else if (user?.role === 'advisor') navigate('/advisor/portfolio')
-      else navigate('/client/dashboard')
+        if (user?.must_change_password) navigate('/change-password')
+        else if (user?.role === 'admin') navigate('/admin/dashboard')
+        else if (user?.role === 'advisor') navigate('/advisor/portfolio')
+        else navigate('/client/dashboard')
     } catch (err: unknown) {
       const e = err as { response?: { status?: number; data?: { non_field_errors?: string[]; detail?: string } } }
       if (e?.response?.status === 403) {

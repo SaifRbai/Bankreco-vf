@@ -1,17 +1,20 @@
 import axios from 'axios'
 import { useAuthStore } from '../store/authStore'
+import i18n from '../i18n'
 
 const apiClient = axios.create({
   baseURL: 'http://localhost:8000',
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Attach JWT token to every request
+// Attach JWT token and language header to every request
 apiClient.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  // Add Language header
+  config.headers['Accept-Language'] = i18n.language
   return config
 })
 

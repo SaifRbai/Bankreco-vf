@@ -34,7 +34,7 @@ interface StatsData {
     total: number
     distribution: Record<string, number>
   }
-  top_recommended_products: { product_id: number; nom: string; count: number }[]
+  top_recommended_products: { product_id: number; nom: string | Record<string, string>; count: number }[]
   credit_applications: {
     total: number
     pending: number
@@ -373,7 +373,9 @@ export default function AdminDashboard() {
                           {i + 1}
                         </span>
                       </td>
-                      <td className="px-5 py-3 font-medium text-elegant-black">{p.nom}</td>
+                      <td className="px-5 py-3 font-medium text-elegant-black">
+                        {typeof p.nom === 'string' ? p.nom : (p.nom.fr || 'N/A')}
+                      </td>
                       <td className="px-5 py-3 text-right font-bold text-amber-800">{p.count}</td>
                     </tr>
                   ))}

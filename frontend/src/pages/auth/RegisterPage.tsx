@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { authApi } from '../../api/auth'
 import { creditsApi, type Sector } from '../../api/credits'
 import { useAuthStore } from '../../store/authStore'
+import { useLocalized } from '../../hooks/useLocalized'
 
 type RoleChoice = 'client' | 'client_societe' | 'advisor'
 
@@ -140,7 +141,7 @@ function FormInput({
   )
 }
 
-const inputCls = 'w-full px-4 py-2.5 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-[#C9A24B] focus:bg-white/15 transition-colors text-sm'
+const inputCls = 'w-full px-4 py-2.5 bg-white/10 border border-white/40 rounded-xl text-white placeholder-white/50 focus:outline-none focus:border-[#C9A24B] focus:bg-white/15 transition-colors text-sm'
 const selectCls = inputCls + ' [&>option]:text-gray-900'
 
 // ── Step 2 — Client form ──────────────────────────────────────────────────────
@@ -253,8 +254,10 @@ function SocieteFormStep({ onSuccess, onBack }: { onSuccess: (access: string, re
     creditsApi.getSectors().then(r => setSectors(r.data)).catch(() => {})
   }, [])
 
+  const { getLocalized } = useLocalized()
+
   const { register, handleSubmit, watch, formState: { errors } } = useForm<SocieteForm>({
-    resolver: zodResolver(societeSchema),
+    resolver: zodResolver(societeSchema) as any,
   })
   const pwd = watch('password', '')
 
@@ -293,7 +296,7 @@ function SocieteFormStep({ onSuccess, onBack }: { onSuccess: (access: string, re
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <FormInput label={t('register.field_company_name')} error={errors.username?.message}>
           <input {...register('username')} className={inputCls} placeholder="Ma Société SARL" />
@@ -336,7 +339,7 @@ function SocieteFormStep({ onSuccess, onBack }: { onSuccess: (access: string, re
         <FormInput label={t('register.field_sector')}>
           <select {...register('sector_id')} className={selectCls}>
             <option value="">Sélectionner...</option>
-            {sectors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {sectors.map(s => <option key={s.id} value={s.id}>{getLocalized(s.name)}</option>)}
           </select>
         </FormInput>
         <FormInput label={t('register.field_need')}>

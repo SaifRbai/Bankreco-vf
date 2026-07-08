@@ -441,12 +441,12 @@ from apps.accounts.serializers import (
     UpdateUserSerializer, ChangeRoleSerializer, AuditLogSerializer
 )
 from apps.accounts.models import Administrator, AuditLog, LoginHistory, ClientNote
-from apps.accounts.utils import generate_temp_password, send_account_creation_email, send_account_unlocked_email
+from apps.accounts.utils import generate_temp_password, send_account_creation_email, send_account_activated_email
 from rest_framework.pagination import PageNumberPagination
 
 
 class UserPagination(PageNumberPagination):
-    page_size = 20
+    page_size = 10
 
 
 class AdminUserListView(generics.ListAPIView):
@@ -630,20 +630,37 @@ class AdminUserToggleView(APIView):
 
     def post(self, request, pk):
         user = get_object_or_404(User, pk=pk)
+        
+        import logging
+        logging.getLogger(__name__).info(f"Toggle request for user {user.username}. Current is_active: {user.is_active}")
+        
         if user == request.user:
             return Response(
                 {"detail": "Vous ne pouvez pas modifier votre propre compte."},
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Si on active le compte, on utilise unlock() pour tout réinitialiser
-        if not user.is_active:
-            user.unlock()
+        # Si un état explicite est fourni, on l'utilise, sinon on inverse l'état actuel
+        explicit_active = request.data.get('is_active')
+        if explicit_active is not None:
+            if isinstance(explicit_active, str):
+                target_state = explicit_active.lower() == 'true'
+            else:
+                target_state = bool(explicit_active)
+        else:
+            target_state = not user.is_active
+        
+        if target_state:
+            user.unlock()  # Réinitialise les tentatives et active le compte
+            
+            # Debug log
+            user.refresh_from_db()
+            logging.getLogger(__name__).info(f"User {user.username} activated. New is_active: {user.is_active}")
+            
             try:
-                send_account_unlocked_email(user)
+                send_account_activated_email(user)
             except Exception as e:
-                import logging
-                logging.getLogger(__name__).error("Email unlocking failed: %s", e)
+                logging.getLogger(__name__).error("Email activation failed: %s", e)
             action_label = "activé"
         else:
             user.is_active = False
@@ -845,6 +862,10 @@ class AdminAuditLogView(generics.ListAPIView):
             qs = qs.filter(admin__username__icontains=admin_search)
         return qs
 
+    def delete(self, request, *args, **kwargs):
+        AuditLog.objects.all().delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class AdminUserLoginHistoryView(APIView):
     """GET /api/admin/users/{pk}/login-history/ — 50 dernières connexions."""
@@ -933,9 +954,10 @@ class AdminCreditOfferListCreateView(APIView):
         ser = CreditOfferWriteSerializer(data=request.data)
         if ser.is_valid():
             offer = ser.save()
+            title_str = offer.title.get('fr', 'N/A') if isinstance(offer.title, dict) else offer.title
             AuditLog.objects.create(
-                admin=request.user, action='create_product', target_user='-',
-                detail=f"Offre de crédit créée : {offer.title}",
+                admin=request.user, action='create_product', target_user='',
+                detail=f"Offre de crédit créée : {title_str}",
             )
             return Response(CreditOfferSerializer(offer).data, status=status.HTTP_201_CREATED)
         return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -954,9 +976,10 @@ class AdminCreditOfferDetailView(APIView):
         ser = CreditOfferWriteSerializer(offer, data=request.data, partial=True)
         if ser.is_valid():
             offer = ser.save()
+            title_str = offer.title.get('fr', 'N/A') if isinstance(offer.title, dict) else offer.title
             AuditLog.objects.create(
-                admin=request.user, action='update_product', target_user='-',
-                detail=f"Offre de crédit modifiée : {offer.title}",
+                admin=request.user, action='update_product', target_user='',
+                detail=f"Offre de crédit modifiée : {title_str}",
             )
             return Response(CreditOfferSerializer(offer).data)
         return Response(ser.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -965,9 +988,10 @@ class AdminCreditOfferDetailView(APIView):
         offer = get_object_or_404(CreditOffer, pk=pk)
         title = offer.title
         offer.delete()
+        title_str = title.get('fr', 'N/A') if isinstance(title, dict) else title
         AuditLog.objects.create(
-            admin=request.user, action='delete_product', target_user='-',
-            detail=f"Offre de crédit supprimée : {title}",
+            admin=request.user, action='delete_product', target_user='',
+            detail=f"Offre de crédit supprimée : {title_str}",
         )
         return Response(status=status.HTTP_204_NO_CONTENT)
 

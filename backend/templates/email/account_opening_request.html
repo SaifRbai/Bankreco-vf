@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .header { background: #d9534f; color: #fff; padding: 30px; text-align: center; }
+        .body { padding: 30px; color: #333; }
+        .footer { background: #f8f9fa; padding: 16px; text-align: center; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🔔 Nouvelle demande d'ouverture</h1>
+    </div>
+    <div class="body">
+        <p>Bonjour,</p>
+        <p>Un utilisateur vient de s'inscrire et souhaite ouvrir un compte BankReco :</p>
+        <ul>
+            <li><strong>Nom d'utilisateur :</strong> {{ username }}</li>
+            <li><strong>Email :</strong> {{ email }}</li>
+            <li><strong>Rôle :</strong> {{ role }}</li>
+        </ul>
+        <p>Veuillez vous connecter à l'interface d'administration pour valider ou gérer ce nouveau compte.</p>
+    </div>
+    <div class="footer">
+        Cet email a été envoyé automatiquement par BankReco.
+    </div>
+</div>
+</body>
+</html>

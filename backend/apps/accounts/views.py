@@ -3,10 +3,16 @@ from django.contrib.auth import authenticate, login, logout, update_session_auth
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.core.mail import send_mail
+from django.conf import settings
 
 from .models import User, Client, BankAdvisor, Administrator, AuditLog
 from .forms import LoginForm, CreateUserForm, ChangePasswordForm
-from .utils import generate_temp_password, send_account_creation_email
+from .utils import (
+    generate_temp_password, send_account_creation_email, 
+    send_account_activated_email, send_failed_login_attempt_email,
+    send_account_locked_email
+)
 from .decorators import admin_required
 
 
@@ -45,8 +51,27 @@ def login_view(request):
             try:
                 user_check = User.objects.get(email=email)
                 user_check.register_failed_attempt()
+                
+                # NOUVEAU : Notification au 3ème essai
+                if user_check.failed_login_attempts == 3:
+                    try:
+                        send_failed_login_attempt_email(user_check)
+                    except Exception as e:
+                        import logging
+                        logger = logging.getLogger(__name__)
+                        logger.error(f"Erreur lors de l'envoi de l'email d'alerte : {e}", exc_info=True)
+                        print(f"Erreur lors de l'envoi de l'email d'alerte : {e}")
+                
                 remaining_attempts = max(0, 5 - user_check.failed_login_attempts)
                 if user_check.is_locked_out():
+                    try:
+                        send_account_locked_email(user_check)
+                    except Exception as e:
+                        import logging
+                        logger = logging.getLogger(__name__)
+                        logger.error(f"Erreur lors de l'envoi de l'email de blocage : {e}", exc_info=True)
+                        print(f"Erreur lors de l'envoi de l'email de blocage : {e}")
+                    
                     messages.error(
                         request,
                         "Compte verrouillé pendant 15 minutes après 5 tentatives échouées."

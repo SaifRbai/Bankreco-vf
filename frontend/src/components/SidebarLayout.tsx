@@ -13,6 +13,30 @@ import RoleBadge from './RoleBadge'
 
 type Role = 'client' | 'client_societe' | 'advisor' | 'admin'
 
+interface NotifItem {
+  id: number
+  icon: typeof Bell
+  titleKey: string
+  detailKey: string
+  detailParams?: Record<string, any>
+  time: string
+  read: boolean
+}
+
+const sampleNotifs: Record<Role, NotifItem[]> = {
+  admin: [
+    { id: 1, icon: UserPlus,    titleKey: 'notif.new_client', detailKey: 'notif.new_client_detail', time: '5m', read: false },
+    { id: 2, icon: AlertCircle, titleKey: 'notif.login_fail', detailKey: 'notif.login_fail_detail', time: '1h', read: false },
+  ],
+  advisor: [
+    { id: 1, icon: UserPlus,    titleKey: 'notif.client_assigned', detailKey: 'notif.client_assigned_detail', time: '10m', read: false },
+  ],
+  client: [
+    { id: 1, icon: Sparkles,    titleKey: 'notif.recos_ready', detailKey: 'notif.recos_ready_detail', time: '15m', read: false },
+  ],
+  client_societe: [],
+}
+
 const navLinks: Record<Role, { to: string; icon: typeof Home; labelKey: string }[]> = {
   client: [
     { to: '/client/dashboard',                 icon: Home,       labelKey: 'nav.dashboard'       },
@@ -40,44 +64,31 @@ const navLinks: Record<Role, { to: string; icon: typeof Home; labelKey: string }
   ],
 }
 
-interface NotifItem {
-  id: number
-  icon: typeof Bell
-  titleKey: string
-  detailKey: string
-  detailParams?: Record<string, string>
-  time: string
-  read: boolean
-}
-
-const sampleNotifs: Record<Role, NotifItem[]> = {
-  admin: [
-    { id: 1, icon: UserPlus,    titleKey: 'notif.new_client',    detailKey: 'notif.new_client_detail',    detailParams: { email: 'amine.khalfaoui@bhbank.tn' }, time: 'il y a 5 min', read: false },
-    { id: 2, icon: AlertCircle, titleKey: 'notif.login_attempt', detailKey: 'notif.login_attempt_detail', detailParams: { user: 'karim.trabelsi' },            time: 'il y a 1 h',   read: false },
-    { id: 3, icon: Sparkles,    titleKey: 'notif.new_product',   detailKey: 'notif.new_product_detail',   time: 'hier', read: true },
-  ],
-  advisor: [
-    { id: 1, icon: UserPlus, titleKey: 'notif.client_assigned',  detailKey: 'notif.client_assigned_detail',  detailParams: { user: 'sarra.bouzid' },  time: 'il y a 10 min', read: false },
-    { id: 2, icon: Sparkles, titleKey: 'notif.reco_generated',   detailKey: 'notif.reco_generated_detail',   detailParams: { user: 'mehdi.gharbi' },  time: 'il y a 2 h',    read: true  },
-  ],
-  client: [
-    { id: 1, icon: Sparkles, titleKey: 'notif.reco_ready', detailKey: 'notif.reco_ready_detail', time: 'il y a 15 min', read: false },
-  ],
-  client_societe: [
-    { id: 1, icon: CreditCard, titleKey: 'notif.credit_offers_ready', detailKey: 'notif.credit_offers_ready_detail', time: 'il y a 15 min', read: false },
-  ],
-}
-
 function LangToggle() {
-  const { i18n } = useTranslation()
-  const isFr = i18n.language === 'fr'
+  const { i18n, t } = useTranslation()
+  const languages = ['fr', 'en', 'ar']
+  const nextLanguage = () => {
+    const currentIndex = languages.indexOf(i18n.language)
+    const nextIndex = (currentIndex + 1) % languages.length
+    i18n.changeLanguage(languages[nextIndex])
+  }
+
+  const getLabel = (lng: string) => {
+    switch (lng) {
+      case 'fr': return 'FR'
+      case 'en': return 'EN'
+      case 'ar': return 'عربي'
+      default: return lng.toUpperCase()
+    }
+  }
+
   return (
     <button
-      onClick={() => i18n.changeLanguage(isFr ? 'en' : 'fr')}
+      onClick={nextLanguage}
       className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141e30] text-xs font-bold text-deep-blue dark:text-slate-300 hover:bg-deep-blue hover:text-white hover:border-deep-blue transition-colors"
-      title={isFr ? 'Switch to English' : 'Passer en Français'}
+      title={t('lang.toggle_label')}
     >
-      {isFr ? 'FR' : 'EN'}
+      {getLabel(i18n.language)}
     </button>
   )
 }
@@ -203,10 +214,10 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
             <motion.aside
               initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }}
               transition={{ type: 'tween', ease: [0.22, 1, 0.36, 1], duration: 0.35 }}
-              className="fixed left-0 top-0 h-full w-64 bg-gradient-deep z-50 lg:hidden shadow-2xl"
+              className="fixed start-0 top-0 h-full w-64 bg-gradient-deep z-50 lg:hidden shadow-2xl"
             >
               <button onClick={() => setMobileOpen(false)}
-                className="absolute top-4 right-4 z-10 w-8 h-8 rounded-lg bg-white/10 text-white/80 hover:bg-white/20 hover:text-white flex items-center justify-center transition-colors"
+                className="absolute top-4 end-4 z-10 w-8 h-8 rounded-lg bg-white/10 text-white/80 hover:bg-white/20 hover:text-white flex items-center justify-center transition-colors"
                 aria-label={t('nav.close_menu')}>
                 <X size={18} />
               </button>
@@ -217,7 +228,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
       </AnimatePresence>
 
       {/* Main content */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-h-screen">
+      <div className="flex-1 lg:ms-64 flex flex-col min-h-screen">
         {/* Top bar */}
         <header className="sticky top-0 z-20 bg-white/80 dark:bg-[#0f1a2e]/95 backdrop-blur-xl border-b border-slate-200/70 dark:border-white/10 px-4 lg:px-8 py-3.5 flex items-center gap-4">
           <button onClick={() => setMobileOpen(true)}
@@ -252,7 +263,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -6, scale: 0.98 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-80 rounded-2xl bg-white dark:bg-[#0f1a2e] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden z-50"
+                    className="absolute end-0 mt-2 w-80 rounded-2xl bg-white dark:bg-[#0f1a2e] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden z-50"
                   >
                     <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-white/08">
                       <div>
@@ -304,7 +315,7 @@ export default function SidebarLayout({ children }: { children: React.ReactNode 
             </div>
 
             {/* User chip */}
-            <div className="hidden sm:flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141e30]">
+            <div className="hidden sm:flex items-center gap-3 ps-2 pe-3 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#141e30]">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-deep-blue to-deep-blue-dark flex items-center justify-center text-white font-bold text-xs">
                 {initials}
               </div>

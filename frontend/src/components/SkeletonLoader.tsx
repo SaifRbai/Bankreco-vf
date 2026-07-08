@@ -54,7 +54,7 @@ function ProfileSkeleton() {
   )
 }
 
-const map: Record<Variant, () => JSX.Element> = {
+const map: Record<Variant, () => any> = {
   card: CardSkeleton,
   table: TableSkeleton,
   text: TextSkeleton,

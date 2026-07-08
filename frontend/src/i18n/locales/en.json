@@ -435,16 +435,23 @@
   },
   "advisor_notes": {
     "section_title": "CRM Notes",
-    "placeholder": "Add a note about this client… (Ctrl+Enter to submit)",
+    "placeholder": "Add a note... (Ctrl+Enter to submit)",
     "btn_add": "Add",
     "btn_adding": "Adding...",
     "no_notes": "No notes for this client.",
     "toast_added": "Note added",
     "toast_deleted": "Note deleted",
-    "toast_err": "Operation failed"
+    "toast_err": "Operation failed",
+    "product_label": "Banking product",
+    "select_product": "Select a product",
+    "justification_label": "Justification",
+    "justification_placeholder": "Explain why this product fits...",
+    "btn_push": "Push recommendation",
+    "reco_section_title": "Manual recommendation"
   },
   "profile_radar": {
     "section_title": "Financial Profile",
+    "section_desc": "This chart illustrates your financial balance across 6 key indicators: risk tolerance, savings capacity, stability, profile completion, asset diversification, and your financial projects.",
     "axis_risk": "Risk tolerance",
     "axis_savings": "Savings rate",
     "axis_stability": "Stability",
@@ -551,6 +558,7 @@
     "children": "Number of children",
     "income": "Net income",
     "section_financial": "Financial profile",
+    "section_financial_desc": "Define your savings capacity, expenses, and risk tolerance to optimize your recommendations.",
     "btn_edit": "Edit",
     "field_savings": "Savings capacity (DT)",
     "field_charges": "Monthly expenses (DT)",

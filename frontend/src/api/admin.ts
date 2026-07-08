@@ -10,7 +10,7 @@ export const adminApi = {
   getUser: (id: number) => apiClient.get(`/api/admin/users/${id}/`),
   updateUser: (id: number, data: Record<string, unknown>) =>
     apiClient.patch(`/api/admin/users/${id}/update/`, data),
-  toggleUser: (id: number) => apiClient.post(`/api/admin/users/${id}/toggle/`),
+  toggleUser: (id: number, data?: { is_active: boolean }) => apiClient.post(`/api/admin/users/${id}/toggle/`, data),
   unlockUser: (id: number) => apiClient.post(`/api/admin/users/${id}/unlock/`),
   deleteUser: (id: number) => apiClient.delete(`/api/admin/users/${id}/delete/`),
   changeRole: (id: number, data: Record<string, unknown>) =>
@@ -22,6 +22,8 @@ export const adminApi = {
 
   getAuditLogs: (params?: Record<string, string>) =>
     apiClient.get('/api/admin/audit-logs/', { params }),
+  clearAuditLogs: () =>
+    apiClient.delete('/api/admin/audit-logs/'),
 
   getCreditApplications: (params?: Record<string, string>) =>
     apiClient.get('/api/admin/credit-applications/', { params }),

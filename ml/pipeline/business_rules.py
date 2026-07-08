@@ -12,12 +12,12 @@ import os
 # 5 : "Cadre Etabli"              (56 ans, 121K, 1.3 enfants)
 
 SEGMENT_PRODUCT_AFFINITY = {
-    0: [1, 2, 7, 8, 17, 16, 18],          # Famille Prudente : epargne, PEL, assurances, credit conso
-    1: [6, 15, 1],                        # Etudiant : microcredit etudiant, compte jeune, livret A
-    2: [1, 2, 4, 5, 9, 11, 14, 16],       # Jeune Actif : credit immo/auto, PEA, OPCVM, carte premium
-    3: [1, 3, 13, 12, 18, 7],             # Senior Retraite : compte remunere, rente viagere, retraite, assurance vie
-    4: [9, 10, 11, 14, 19, 20, 4],        # Investisseur Aise : PEA, OPCVM, portefeuille geres, credit pro
-    5: [1, 3, 7, 11, 12, 16, 18],         # Cadre Etabli : epargne disciplinee, OPCVM modere, retraite
+    0: [21, 22, 23, 24, 25, 26],
+    1: [21, 22, 23, 24, 25, 26],
+    2: [21, 22, 23, 24, 25, 26],
+    3: [21, 22, 23, 24, 25, 26],
+    4: [21, 22, 23, 24, 25, 26],
+    5: [21, 22, 23, 24, 25, 26],
 }
 
 def check_eligibility(client_dict, product_dict):

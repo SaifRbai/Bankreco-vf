@@ -159,10 +159,10 @@
   }
 
   .input-field {
-    @apply w-full bg-white border border-slate-200 rounded-xl
-           px-4 py-3 text-elegant-black placeholder:text-slate-400
+    @apply w-full bg-white border border-slate-300 rounded-xl
+           px-4 py-3 text-elegant-black placeholder:text-slate-500
            transition-all duration-200
-           hover:border-slate-300
+           hover:border-slate-400
            focus:outline-none focus:border-primary
            focus:ring-4 focus:ring-primary/15;
   }
@@ -201,10 +201,10 @@
   }
 
   .form-input {
-    @apply w-full bg-white border border-slate-200 rounded-xl
-           px-4 py-2.5 text-sm text-elegant-black placeholder:text-slate-400
+    @apply w-full bg-white border border-slate-300 rounded-xl
+           px-4 py-2.5 text-sm text-elegant-black placeholder:text-slate-500
            transition-all duration-200
-           hover:border-slate-300
+           hover:border-slate-400
            focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15;
   }
 
@@ -337,20 +337,20 @@
 
 .dark .input-field {
   background-color: #141e30;
-  border-color: rgba(255,255,255,0.12);
+  border-color: rgba(255,255,255,0.25);
   color: #e2e8f0;
 }
-.dark .input-field::placeholder { color: rgba(148,163,184,0.45); }
-.dark .input-field:hover { border-color: rgba(255,255,255,0.20) !important; }
+.dark .input-field::placeholder { color: rgba(148,163,184,0.6); }
+.dark .input-field:hover { border-color: rgba(255,255,255,0.40) !important; }
 .dark .input-field:focus { border-color: #c8102e !important; background-color: #0f1a2e !important; }
 
 .dark .form-input {
   background-color: #141e30;
-  border-color: rgba(255,255,255,0.12);
+  border-color: rgba(255,255,255,0.25);
   color: #e2e8f0;
 }
-.dark .form-input::placeholder { color: rgba(148,163,184,0.45); }
-.dark .form-input:hover { border-color: rgba(255,255,255,0.20) !important; }
+.dark .form-input::placeholder { color: rgba(148,163,184,0.6); }
+.dark .form-input:hover { border-color: rgba(255,255,255,0.40) !important; }
 .dark .form-input:focus { border-color: #c8102e !important; background-color: #0f1a2e !important; }
 
 .dark .glass {

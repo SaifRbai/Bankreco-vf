@@ -1,40 +1,126 @@
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, X, Edit2, PowerOff, Power } from 'lucide-react'
+import { Plus, X, Edit2, PowerOff, Power, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
-import ProductTypeIcon from '../../components/ProductTypeIcon'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import { useToastStore } from '../../components/Toast'
 import { productsApi } from '../../api/products'
-import { translateProductType } from '../../utils/format'
 
 interface BankProduct {
   id: number
-  nom: string
+  nom: Record<string, string>
   type: 'epargne' | 'credit' | 'assurance' | 'investissement' | 'retraite'
   taux_interet: string | null
-  conditions: string
-  cible_profil: string
-  description: string
+  conditions: Record<string, string>
+  cible_profil: Record<string, string>
+  description: Record<string, string>
   is_active: boolean
   created_at: string
 }
 
+const localizedSchema = z.object({
+  fr: z.string().min(1, 'Requis'),
+  en: z.string().optional().default(''),
+  ar: z.string().optional().default(''),
+})
+
+const optionalLocalizedSchema = z.object({
+  fr: z.string().optional().default(''),
+  en: z.string().optional().default(''),
+  ar: z.string().optional().default(''),
+})
+
 const productSchema = z.object({
-  nom: z.string().min(2, 'Min 2 caractères'),
+  nom: localizedSchema,
   type: z.enum(['epargne', 'credit', 'assurance', 'investissement', 'retraite']),
   taux_interet: z.string().optional(),
-  description: z.string().min(10, 'Min 10 caractères'),
-  conditions: z.string().min(5, 'Min 5 caractères'),
-  cible_profil: z.string().min(3, 'Min 3 caractères'),
+  description: optionalLocalizedSchema,
+  conditions: optionalLocalizedSchema,
+  cible_profil: optionalLocalizedSchema,
 })
 
 type ProductForm = z.infer<typeof productSchema>
+
+const LocalizedField = ({ label, name, register, error, isTextArea = false, single = false }: { label: string, name: keyof ProductForm, register: any, error?: any, isTextArea?: boolean, single?: boolean }) => (
+  <div className="space-y-2">
+    <label className="form-label">{label}</label>
+    {single ? (
+      isTextArea ? (
+        <textarea {...register(`${name}.fr`)} className="form-input h-24" />
+      ) : (
+        <input {...register(`${name}.fr`)} className="form-input" />
+      )
+    ) : (
+      <div className="grid grid-cols-3 gap-2">
+        {isTextArea ? (
+          <>
+            <textarea {...register(`${name}.fr`)} className="form-input h-24" placeholder="FR" />
+            <textarea {...register(`${name}.en`)} className="form-input h-24" placeholder="EN" />
+            <textarea {...register(`${name}.ar`)} className="form-input h-24" placeholder="AR" />
+          </>
+        ) : (
+          <>
+            <input {...register(`${name}.fr`)} className="form-input" placeholder="FR" />
+            <input {...register(`${name}.en`)} className="form-input" placeholder="EN" />
+            <input {...register(`${name}.ar`)} className="form-input" placeholder="AR" />
+          </>
+        )}
+      </div>
+    )}
+    {error?.fr && <p className="text-red-500 text-xs mt-1">{error.fr.message}</p>}
+  </div>
+)
+
+const CONDITIONS_OPTIONS = [
+  'Domiciliation bancaire obligatoire',
+  'Revenu minimum mensuel > 1 000 DT',
+  'Âge entre 18 et 65 ans',
+  'Ancienneté client > 6 mois',
+  'Absence de contentieux bancaire'
+]
+
+const CIBLE_OPTIONS = [
+  'Étudiants',
+  'Jeunes actifs',
+  'Familles',
+  'Entrepreneurs / Indépendants',
+  'Retraités'
+]
+
+const CheckboxGroup = ({ options, value, onChange, label }: { options: string[], value: string, onChange: (val: string) => void, label: string }) => {
+  const selected = value.split('\n').filter(Boolean)
+  
+  const toggleOption = (opt: string) => {
+    const newSelected = selected.includes(opt) 
+      ? selected.filter(s => s !== opt)
+      : [...selected, opt]
+    onChange(newSelected.join('\n'))
+  }
+
+  return (
+    <div className="space-y-2">
+      <label className="form-label">{label}</label>
+      <div className="space-y-1 bg-surface p-3 rounded-lg border border-modern-gray">
+        {options.map(opt => (
+          <label key={opt} className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input 
+              type="checkbox" 
+              checked={selected.includes(opt)}
+              onChange={() => toggleOption(opt)}
+              className="accent-primary"
+            />
+            {opt}
+          </label>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 type FilterType = '' | 'epargne' | 'credit' | 'assurance' | 'investissement' | 'retraite'
 
@@ -42,12 +128,23 @@ function ProductCard({
   product,
   onEdit,
   onToggle,
+  onDelete,
 }: {
   product: BankProduct
   onEdit: (p: BankProduct) => void
   onToggle: (p: BankProduct) => void
+  onDelete: (p: BankProduct) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+
+  const getLocalized = (field: Record<string, string> | string) => {
+    if (typeof field === 'string') return field
+    if (!field) return ''
+    const val = field[lang] || field['fr'] || ''
+    return String(val)
+  }
+
   return (
     <motion.div
       layout
@@ -58,24 +155,13 @@ function ProductCard({
       <div className="p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <ProductTypeIcon type={product.type} size="sm" />
             <div>
-              <p className="font-semibold text-deep-blue text-sm leading-snug">{product.nom}</p>
-              <p className="text-xs text-gray-400">{translateProductType(product.type)}</p>
+              <p className="font-semibold text-deep-blue text-sm leading-snug">{getLocalized(product.nom)}</p>
             </div>
           </div>
-          <span className={`px-2 py-0.5 rounded-full text-xs font-medium flex-shrink-0 ${product.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-            {product.is_active ? t('products_page.status_active') : t('products_page.status_inactive')}
-          </span>
         </div>
 
-        <p className="text-xs text-gray-500 line-clamp-2">{product.description}</p>
-
-        {product.taux_interet && (
-          <p className="text-sm font-bold text-gold">
-            {product.taux_interet}% <span className="text-xs font-normal text-gray-400">{t('products_page.interest_rate_label')}</span>
-          </p>
-        )}
+        <p className="text-xs text-gray-500 line-clamp-2">{getLocalized(product.description)}</p>
       </div>
 
       <div className="border-t border-modern-gray px-4 py-2.5 flex items-center gap-2">
@@ -114,8 +200,9 @@ function SkeletonCard() {
   )
 }
 
+
 export default function ProductsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { push } = useToastStore()
 
   const [products, setProducts] = useState<BankProduct[]>([])
@@ -129,15 +216,16 @@ export default function ProductsPage() {
 
   const [toggleTarget, setToggleTarget] = useState<BankProduct | null>(null)
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ProductForm>({
+  const { register, handleSubmit, reset, control, formState: { errors } } = useForm<ProductForm>({
     resolver: zodResolver(productSchema),
   })
 
   async function fetchProducts() {
     setLoading(true)
     try {
-      const res = await productsApi.list({ include_inactive: 'true' })
+      const res = await productsApi.list({ include_inactive: 'true', ordering: '-id' })
       const data: BankProduct[] = res.data.results ?? res.data
+      console.log("Products fetched:", data);
       setProducts(data)
     } catch {
       push(t('products_page.toast_load_err'), 'error')
@@ -150,27 +238,46 @@ export default function ProductsPage() {
 
   function openCreate() {
     setEditingProduct(null)
-    reset({ nom: '', type: 'epargne', taux_interet: '', description: '', conditions: '', cible_profil: '' })
+    const empty = { fr: '', en: '', ar: '' }
+    reset({ nom: empty, type: 'epargne', taux_interet: '', description: empty, conditions: empty, cible_profil: empty })
     setModalOpen(true)
+  }
+
+  const normalizeToLocale = (field: any) => {
+    if (typeof field === 'string') return { fr: field, en: '', ar: '' }
+    if (!field) return { fr: '', en: '', ar: '' }
+    return {
+      fr: field.fr || '',
+      en: field.en || '',
+      ar: field.ar || ''
+    }
   }
 
   function openEdit(p: BankProduct) {
     setEditingProduct(p)
     reset({
-      nom: p.nom,
+      nom: normalizeToLocale(p.nom),
       type: p.type,
       taux_interet: p.taux_interet ?? '',
-      description: p.description,
-      conditions: p.conditions,
-      cible_profil: p.cible_profil,
+      description: normalizeToLocale(p.description),
+      conditions: normalizeToLocale(p.conditions),
+      cible_profil: normalizeToLocale(p.cible_profil),
     })
     setModalOpen(true)
   }
 
   async function onSubmit(data: ProductForm) {
+    console.log("Submitting product data:", data);
     setSaving(true)
     try {
-      const payload = { ...data, taux_interet: data.taux_interet || null }
+      const payload = {
+        nom: { fr: data.nom.fr, en: data.nom.en || '', ar: data.nom.ar || '' },
+        type: data.type,
+        taux_interet: data.taux_interet || null,
+        description: { fr: data.description?.fr || '', en: data.description?.en || '', ar: data.description?.ar || '' },
+        conditions: { fr: data.conditions?.fr || '', en: data.conditions?.en || '', ar: data.conditions?.ar || '' },
+        cible_profil: { fr: data.cible_profil?.fr || '', en: data.cible_profil?.en || '', ar: data.cible_profil?.ar || '' }
+      }
       if (editingProduct) {
         await productsApi.update(editingProduct.id, payload)
         push(t('products_page.toast_updated'), 'success')
@@ -190,7 +297,7 @@ export default function ProductsPage() {
   async function handleToggle(p: BankProduct) {
     try {
       if (p.is_active) {
-        await productsApi.delete(p.id)
+        await productsApi.update(p.id, { is_active: false })
         push(t('products_page.toast_deactivated'), 'info')
       } else {
         await productsApi.update(p.id, { is_active: true })
@@ -201,6 +308,17 @@ export default function ProductsPage() {
       push(t('products_page.toast_toggle_err'), 'error')
     }
     setToggleTarget(null)
+  }
+
+  async function handleDelete(p: BankProduct) {
+    if (!confirm(t('products_page.confirm_delete_msg', { name: typeof p.nom === 'string' ? p.nom : (p.nom[i18n.language] || p.nom['fr'] || 'N/A') }))) return
+    try {
+      await productsApi.delete(p.id)
+      push(t('products_page.toast_deleted'), 'success')
+      fetchProducts()
+    } catch {
+      push(t('products_page.toast_delete_err'), 'error')
+    }
   }
 
   const filtered = products.filter((p) => {
@@ -217,9 +335,19 @@ export default function ProductsPage() {
           open={toggleTarget !== null}
           title={toggleTarget?.is_active ? t('products_page.confirm_deactivate_title') : t('products_page.confirm_reactivate_title')}
           message={
-            toggleTarget?.is_active
-              ? t('products_page.confirm_deactivate_msg', { name: toggleTarget?.nom })
-              : t('products_page.confirm_reactivate_msg', { name: toggleTarget?.nom })
+            toggleTarget
+              ? toggleTarget.is_active
+                ? t('products_page.confirm_deactivate_msg', { 
+                    name: typeof toggleTarget.nom === 'string' 
+                      ? toggleTarget.nom 
+                      : (toggleTarget.nom[i18n.language] || toggleTarget.nom['fr'] || 'N/A')
+                  })
+                : t('products_page.confirm_reactivate_msg', { 
+                    name: typeof toggleTarget.nom === 'string' 
+                      ? toggleTarget.nom 
+                      : (toggleTarget.nom[i18n.language] || toggleTarget.nom['fr'] || 'N/A')
+                  })
+              : ''
           }
           onConfirm={() => toggleTarget && handleToggle(toggleTarget)}
           onCancel={() => setToggleTarget(null)}
@@ -252,9 +380,7 @@ export default function ProductsPage() {
                 <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
-                      <label className="form-label">{t('products_page.field_name')}</label>
-                      <input {...register('nom')} className="form-input" placeholder={t('products_page.field_name_ph')} />
-                      {errors.nom && <p className="form-error">{errors.nom.message}</p>}
+                      <LocalizedField label={t('products_page.field_name')} name="nom" register={register} error={errors.nom} single={true} />
                     </div>
                     <div>
                       <label className="form-label">{t('products_page.field_type')}</label>
@@ -269,26 +395,37 @@ export default function ProductsPage() {
                     <div>
                       <label className="form-label">{t('products_page.field_rate')}</label>
                       <input type="number" step="0.01" min="0" {...register('taux_interet')} className="form-input" placeholder={t('products_page.field_rate_ph')} />
+                      {errors.taux_interet && <p className="text-red-500 text-xs mt-1">{errors.taux_interet.message}</p>}
                     </div>
                   </div>
 
-                  <div>
-                    <label className="form-label">{t('products_page.field_desc')}</label>
-                    <textarea {...register('description')} rows={3} className="form-input resize-none" placeholder="Description complète du produit..." />
-                    {errors.description && <p className="form-error">{errors.description.message}</p>}
-                  </div>
-
-                  <div>
-                    <label className="form-label">{t('products_page.field_conditions')}</label>
-                    <textarea {...register('conditions')} rows={2} className="form-input resize-none" placeholder={t('products_page.field_conditions_ph')} />
-                    {errors.conditions && <p className="form-error">{errors.conditions.message}</p>}
-                  </div>
-
-                  <div>
-                    <label className="form-label">{t('products_page.field_target')}</label>
-                    <input {...register('cible_profil')} className="form-input" placeholder={t('products_page.field_target_ph')} />
-                    {errors.cible_profil && <p className="form-error">{errors.cible_profil.message}</p>}
-                  </div>
+                  <LocalizedField label={t('products_page.field_desc')} name="description" register={register} error={errors.description} isTextArea={true} single={true} />
+                  
+                  <Controller
+                    name="conditions"
+                    control={control}
+                    render={({ field }) => (
+                      <CheckboxGroup 
+                        label={t('products_page.field_conditions')} 
+                        options={CONDITIONS_OPTIONS} 
+                        value={field.value?.fr ?? ''} 
+                        onChange={(val) => field.onChange({...field.value, fr: val})} 
+                      />
+                    )}
+                  />
+                  
+                  <Controller
+                    name="cible_profil"
+                    control={control}
+                    render={({ field }) => (
+                      <CheckboxGroup 
+                        label={t('products_page.field_target')} 
+                        options={CIBLE_OPTIONS} 
+                        value={field.value?.fr ?? ''} 
+                        onChange={(val) => field.onChange({...field.value, fr: val})} 
+                      />
+                    )}
+                  />
 
                   <div className="flex gap-3 pt-2 border-t border-modern-gray">
                     <button type="button" onClick={() => setModalOpen(false)} className="flex-1 btn-outline text-sm py-2">
@@ -358,7 +495,13 @@ export default function ProductsPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="bg-white rounded-2xl p-10 text-center shadow border border-modern-gray">
-              <p className="text-gray-400 text-sm">{t('products_page.no_products')}</p>
+              <div className="w-16 h-16 bg-surface rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Plus size={32} className="text-gray-400" />
+              </div>
+              <p className="text-gray-500 text-sm mb-4">{t('products_page.no_products')}</p>
+              <button onClick={openCreate} className="btn-primary px-6 py-2 text-sm">
+                {t('products_page.btn_new')}
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -368,6 +511,7 @@ export default function ProductsPage() {
                   product={p}
                   onEdit={openEdit}
                   onToggle={(prod) => setToggleTarget(prod)}
+                  onDelete={(prod) => handleDelete(prod)}
                 />
               ))}
             </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,6 +11,7 @@ import ScoreBar from '../../components/ScoreBar'
 import StepWizard, { type WizardStep } from '../../components/StepWizard'
 import { useToastStore } from '../../components/Toast'
 import { profileApi } from '../../api/profile'
+import { useLocalized } from '../../hooks/useLocalized'
 
 const schema = z.object({
   date_naissance: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide'),
@@ -37,13 +38,13 @@ const STEP_FIELDS: (keyof FormData)[][] = [
 
 interface RecoResult {
   id: number
-  product: { nom: string; type: string }
+  product: { nom: string | Record<string, string>; type: string }
   score_relevance: number
   justification: string
 }
 
 interface SubmitResult {
-  segment_label: string
+  segment: { label: string } | null
   recommendations: RecoResult[]
 }
 
@@ -51,17 +52,44 @@ export default function QuestionnairePage() {
   const navigate = useNavigate()
   const { push } = useToastStore()
   const { t } = useTranslation()
+  const { getLocalized } = useLocalized()
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
 
-  const { register, handleSubmit, trigger, watch, setValue, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, trigger, watch, setValue, reset, formState: { errors } } = useForm<FormData>({
+    resolver: zodResolver(schema) as any,
     defaultValues: {
       produits_detenus: [],
       projets: [],
       priorites: [],
     },
   })
+
+  useEffect(() => {
+    async function fetchProfile() {
+      try {
+        const res = await profileApi.getMe()
+        if (res.data) {
+          reset({
+            date_naissance: res.data.date_naissance ?? undefined,
+            situation_familiale: res.data.situation_familiale ?? undefined,
+            situation_pro: res.data.situation_pro ?? undefined,
+            nb_enfants: res.data.nb_enfants ?? undefined,
+            revenus_net: res.data.revenus_net ?? undefined,
+            capacite_epargne: res.data.capacite_epargne ?? undefined,
+            charges_mensuelles: res.data.charges_mensuelles ?? undefined,
+            tolerance_risque: res.data.tolerance_risque ?? undefined,
+            produits_detenus: res.data.produits_detenus ?? [],
+            projets: res.data.projets ?? [],
+            priorites: res.data.priorites ?? [],
+          })
+        }
+      } catch (err) {
+        console.error("Failed to load profile:", err)
+      }
+    }
+    fetchProfile()
+  }, [reset])
 
   const tolerance = watch('tolerance_risque')
   const projetsValue = watch('projets') ?? []
@@ -129,11 +157,11 @@ export default function QuestionnairePage() {
               <CheckCircle size={36} className="text-green-600" />
             </div>
             <h2 className="text-2xl font-bold text-deep-blue">{t('questionnaire.success_title')}</h2>
-            {result.segment_label && (
+            {result.segment && (
               <div>
                 <p className="text-sm text-gray-500 mb-2">{t('questionnaire.your_segment')}</p>
                 <span className="inline-flex items-center px-5 py-2 rounded-xl text-lg font-bold bg-gradient-to-r from-deep-blue to-primary text-white">
-                  {result.segment_label}
+                  {result.segment.label}
                 </span>
               </div>
             )}
@@ -143,7 +171,7 @@ export default function QuestionnairePage() {
                 {result.recommendations.slice(0, 5).map((r) => (
                   <div key={r.id} className="bg-surface rounded-xl p-4 space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="font-semibold text-deep-blue text-sm">{r.product.nom}</p>
+                      <p className="font-semibold text-deep-blue text-sm">{getLocalized(r.product.nom)}</p>
                       <span className="text-xs font-bold text-gold">{Math.round(r.score_relevance * 100)}%</span>
                     </div>
                     <ScoreBar score={r.score_relevance} />
@@ -325,7 +353,7 @@ export default function QuestionnairePage() {
         <StepWizard
           steps={steps}
           onValidateStep={(i) => trigger(STEP_FIELDS[i])}
-          onComplete={handleSubmit(onSubmit)}
+          onComplete={handleSubmit(onSubmit as any)}
           submitting={submitting}
           completeLabel={t('questionnaire.btn_submit')}
           submittingLabel={t('questionnaire.btn_analyzing')}

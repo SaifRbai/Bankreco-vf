@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from apps.accounts.models import Client
+from apps.accounts.utils import send_account_opening_request_email
 from apps.recommendations.models import Recommendation, ClientSegment
 from apps.products.models import BankProduct
 from .models import FinancialProfile
@@ -78,6 +79,12 @@ class QuestionnaireView(views.APIView):
                 reco_objects = RecommendationService.generate_for_client(client)
             except Exception as e:
                 return Response({"detail": f"Erreur lors de la génération des recommandations: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            
+            # Envoyer l'email de notification aux admins
+            try:
+                send_account_opening_request_email(request.user)
+            except Exception:
+                pass
             
             # 4. Réponse
             from apps.recommendations.serializers import RecommendationSerializer, ClientSegmentSerializer

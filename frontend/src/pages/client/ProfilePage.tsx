@@ -16,6 +16,7 @@ import { useToastStore } from '../../components/Toast'
 import { useAuthStore } from '../../store/authStore'
 import { profileApi } from '../../api/profile'
 import { creditsApi, type Sector, type CompanyProfile } from '../../api/credits'
+import { useLocalized } from '../../hooks/useLocalized'
 import {
   formatDT,
   translateSituationFamiliale,
@@ -107,8 +108,10 @@ export default function ProfilePage() {
   const [savingCompany, setSavingCompany] = useState(false)
   const [companyForm, setCompanyForm] = useState<Partial<CompanyProfile>>({})
 
+  const { getLocalized } = useLocalized()
+
   const { register, handleSubmit, reset, formState: { errors } } = useForm<EditData>({
-    resolver: zodResolver(editSchema),
+    resolver: zodResolver(editSchema) as any,
   })
 
   async function fetchProfile() {
@@ -239,14 +242,15 @@ export default function ProfilePage() {
 
           {/* Section 2 — Profil financier (éditable) */}
           <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div className="flex flex-col gap-1">
                 <h2 className="text-base font-bold text-deep-blue">{t('profile_page.section_financial')}</h2>
+                <p className="text-xs text-gray-500 font-normal">{t('profile_page.section_financial_desc')}</p>
               </div>
               {!editing && (
                 <button
                   onClick={() => setEditing(true)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-deep-blue border border-deep-blue px-3 py-1.5 rounded-lg hover:bg-deep-blue hover:text-white transition-colors"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-deep-blue border border-deep-blue px-3 py-1.5 rounded-lg hover:bg-deep-blue hover:text-white transition-colors self-start sm:self-auto shrink-0"
                 >
                   <Edit2 size={12} /> {t('profile_page.btn_edit')}
                 </button>
@@ -260,7 +264,7 @@ export default function ProfilePage() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  onSubmit={handleSubmit(onSave)}
+                  onSubmit={handleSubmit(onSave as any)}
                   className="space-y-4"
                 >
                   <div className="grid grid-cols-2 gap-4">
@@ -322,9 +326,12 @@ export default function ProfilePage() {
           {/* Section 2b — Radar chart profil financier (individuel only) */}
           {user?.role !== 'client_societe' && profile && (profile.completion_pct ?? 0) > 0 && (
             <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Activity size={16} className="text-deep-blue" />
-                <h2 className="text-base font-bold text-deep-blue">{t('profile_radar.section_title')}</h2>
+              <div className="flex flex-col gap-1 mb-4">
+                <div className="flex items-center gap-2">
+                  <Activity size={16} className="text-deep-blue" />
+                  <h2 className="text-base font-bold text-deep-blue">{t('profile_radar.section_title')}</h2>
+                </div>
+                <p className="text-xs text-gray-500">{t('profile_radar.section_desc')}</p>
               </div>
               <ResponsiveContainer width="100%" height={260}>
                 <RadarChart data={[
@@ -373,7 +380,7 @@ export default function ProfilePage() {
                     strokeWidth={2}
                   />
                   <Tooltip
-                    formatter={(v: number) => [`${v}/100`]}
+                    formatter={(v: any) => [`${v}/100`]}
                     contentStyle={{ borderRadius: 8, fontSize: 12, border: '1px solid #E5E7EB' }}
                   />
                 </RadarChart>
@@ -421,7 +428,7 @@ export default function ProfilePage() {
                         className="form-input"
                       >
                         <option value="">{t('common.select_placeholder')}</option>
-                        {sectors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                        {sectors.map(s => <option key={s.id} value={s.id}>{getLocalized(s.name)}</option>)}
                       </select>
                     </div>
                     <div>

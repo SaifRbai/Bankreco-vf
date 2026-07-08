@@ -2,13 +2,34 @@ from rest_framework import serializers
 from .models import Sector, CreditOffer, CreditApplication
 
 
-class SectorSerializer(serializers.ModelSerializer):
+class BaseLocalizedSerializer(serializers.ModelSerializer):
+    def _get_localized_field(self, obj, field_name):
+        field_data = getattr(obj, field_name)
+        if not isinstance(field_data, dict):
+            return field_data
+            
+        request = self.context.get('request')
+        lang = request.headers.get('Accept-Language', 'fr') if request else 'fr'
+        
+        # Fallback to 'fr' if requested language is not available
+        return field_data.get(lang, field_data.get('fr', ''))
+
+
+class SectorSerializer(BaseLocalizedSerializer):
+    name = serializers.SerializerMethodField()
+    description = serializers.SerializerMethodField()
+
     class Meta:
         model = Sector
         fields = ['id', 'name', 'description']
 
+    def get_name(self, obj): return self._get_localized_field(obj, 'name')
+    def get_description(self, obj): return self._get_localized_field(obj, 'description')
+
 
 class CreditOfferSerializer(serializers.ModelSerializer):
+    title = serializers.JSONField()
+    description = serializers.JSONField()
     sectors = SectorSerializer(many=True, read_only=True)
 
     class Meta:
@@ -20,6 +41,8 @@ class CreditOfferSerializer(serializers.ModelSerializer):
             'interest_rate', 'target_need',
             'min_company_age_years', 'sectors', 'created_at',
         ]
+
+# ... Keep rest of the file ...
 
 
 class CompanyProfileSerializer(serializers.Serializer):
@@ -68,7 +91,7 @@ class CompanyProfileSerializer(serializers.Serializer):
 
 
 class CreditApplicationSerializer(serializers.ModelSerializer):
-    offer_title = serializers.CharField(source='offer.title', read_only=True)
+    offer_title = serializers.CharField(source='offer', read_only=True)
 
     class Meta:
         model = CreditApplication
@@ -81,6 +104,8 @@ class CreditApplicationSerializer(serializers.ModelSerializer):
 
 
 class CreditOfferWriteSerializer(serializers.ModelSerializer):
+    title = serializers.JSONField()
+    description = serializers.JSONField()
     sector_ids = serializers.ListField(
         child=serializers.IntegerField(), write_only=True, required=False, default=list
     )
@@ -113,14 +138,21 @@ class CreditOfferWriteSerializer(serializers.ModelSerializer):
 
 
 class AdminCreditApplicationSerializer(serializers.ModelSerializer):
-    offer_title = serializers.CharField(source='offer.title', read_only=True)
+    offer_title = serializers.CharField(source='offer', read_only=True)
     company_name = serializers.CharField(source='company.user.username', read_only=True)
     company_email = serializers.EmailField(source='company.user.email', read_only=True)
     sector_name = serializers.SerializerMethodField()
     primary_need = serializers.CharField(source='company.primary_need', read_only=True)
 
     def get_sector_name(self, obj):
-        return obj.company.sector.name if obj.company.sector else None
+        if not obj.company.sector:
+            return None
+        name = obj.company.sector.name
+        if isinstance(name, dict):
+            request = self.context.get('request')
+            lang = request.headers.get('Accept-Language', 'fr') if request else 'fr'
+            return name.get(lang, name.get('fr', ''))
+        return name
 
     class Meta:
         model = CreditApplication

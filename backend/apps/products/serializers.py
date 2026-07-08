@@ -2,6 +2,11 @@ from rest_framework import serializers
 from .models import BankProduct
 
 class BankProductSerializer(serializers.ModelSerializer):
+    nom = serializers.JSONField()
+    description = serializers.JSONField(required=False)
+    conditions = serializers.JSONField()
+    cible_profil = serializers.JSONField()
+
     class Meta:
         model = BankProduct
         fields = '__all__'

@@ -11,6 +11,7 @@ import PageTransition from '../../components/PageTransition'
 import { useToastStore } from '../../components/Toast'
 import { adminApi } from '../../api/admin'
 import { creditsApi, type Sector } from '../../api/credits'
+import { useLocalized } from '../../hooks/useLocalized'
 
 const NEEDS = [
   { value: 'investissement', label: 'Investissement' },
@@ -62,8 +63,10 @@ export default function CreateUserPage() {
     creditsApi.getSectors().then(res => setSectors(res.data)).catch(() => {})
   }, [])
 
+  const { getLocalized } = useLocalized()
+
   const { register, handleSubmit, watch, reset, setValue, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(baseSchema),
+    resolver: zodResolver(baseSchema) as any,
     defaultValues: { role: 'client', client_type: 'individual' },
   })
 
@@ -189,7 +192,7 @@ export default function CreateUserPage() {
               </div>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            <form onSubmit={handleSubmit(onSubmit as any)} className="space-y-5">
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1">
                   <label className="form-label">{t('create_user.field_username')}</label>
@@ -332,7 +335,7 @@ export default function CreateUserPage() {
                                 <select {...register('sector_id')} className="form-input">
                                   <option value="">{t('create_user.field_sector_ph')}</option>
                                   {sectors.map(s => (
-                                    <option key={s.id} value={s.id}>{s.name}</option>
+                                    <option key={s.id} value={s.id}>{getLocalized(s.name)}</option>
                                   ))}
                                 </select>
                               </div>

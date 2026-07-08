@@ -7,6 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import User, Client, BankAdvisor
 from .serializers import PublicRegisterSerializer
+from .utils import send_account_opening_request_email, send_account_opening_client_alert_email
 
 
 def _validate_password_strength(password: str):
@@ -49,6 +50,18 @@ class RegisterAPIView(APIView):
             is_active=True,
             must_change_password=False,
         )
+
+        # Envoyer l'email de notification aux admins
+        try:
+            send_account_opening_request_email(user)
+        except Exception:
+            pass
+
+        # Envoyer l'email de notification au client
+        try:
+            send_account_opening_client_alert_email(user)
+        except Exception:
+            pass
 
         if role in ('client', 'client_societe'):
             sector_obj = None

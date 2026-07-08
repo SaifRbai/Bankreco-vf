@@ -11,21 +11,21 @@ NEED_CHOICES = [
 
 
 class Sector(models.Model):
-    name = models.CharField(max_length=100)
-    description = models.TextField(blank=True)
+    name = models.JSONField(default=dict)
+    description = models.JSONField(default=dict, blank=True)
 
     class Meta:
         verbose_name = "Secteur d'activité"
         verbose_name_plural = "Secteurs d'activité"
-        ordering = ['name']
+        ordering = ['id']
 
     def __str__(self):
-        return self.name
+        return self.name.get('fr', 'No name')
 
 
 class CreditOffer(models.Model):
-    title = models.CharField(max_length=200)
-    description = models.TextField()
+    title = models.JSONField(default=dict)
+    description = models.JSONField(default=dict)
     min_amount = models.DecimalField(max_digits=14, decimal_places=2)
     max_amount = models.DecimalField(max_digits=14, decimal_places=2)
     min_duration_months = models.IntegerField()
@@ -44,10 +44,10 @@ class CreditOffer(models.Model):
     class Meta:
         verbose_name = 'Offre de crédit'
         verbose_name_plural = 'Offres de crédit'
-        ordering = ['title']
+        ordering = ['id']
 
     def __str__(self):
-        return self.title
+        return self.title.get('fr', 'No title')
 
 
 class OfferSector(models.Model):
