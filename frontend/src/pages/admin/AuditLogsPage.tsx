@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ChevronLeft, ChevronRight, Shield, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Shield, Search, X, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import SidebarLayout from '../../components/SidebarLayout'
 import PageTransition from '../../components/PageTransition'
@@ -92,6 +92,23 @@ function SkeletonEntry() {
   )
 }
 
+function extractDictValue(raw: string): string {
+  // Extract the 'fr' value (or first available) from a Python-style dict string like {'fr': 'Plan Retraite', 'en': '', 'ar': ''}
+  const frMatch = raw.match(/'fr'\s*:\s*'([^']*)'/)
+  if (frMatch && frMatch[1]) return frMatch[1]
+  // fallback: first non-empty value
+  const anyMatch = raw.match(/'[^']+'\s*:\s*'([^']+)'/)
+  return anyMatch ? anyMatch[1] : raw
+}
+
+function formatDetail(detail: string): string {
+  // Replace every occurrence of a Python dict-style string with a human-readable value
+  // Handles: {'fr': 'X'}, {'fr': 'X', 'en': 'Y', 'ar': 'Z'}, etc.
+  return detail.replace(/\{(?:'[^']*'\s*:\s*'[^']*'(?:\s*,\s*)?)+\}/g, (match) => {
+    return extractDictValue(match)
+  })
+}
+
 export default function AuditLogsPage() {
   const { t } = useTranslation()
   const { push } = useToastStore()
@@ -133,6 +150,20 @@ export default function AuditLogsPage() {
     }
   }
 
+  async function handleClearHistory() {
+    if (!confirm("Voulez-vous vraiment supprimer tout l'historique d'audit ? Cette action est irréversible.")) return
+    setLoading(true)
+    try {
+      await adminApi.clearAuditLogs()
+      push("Historique supprimé avec succès", 'success')
+      fetchLogs()
+    } catch {
+      push("Erreur lors de la suppression de l'historique", 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => { fetchLogs() }, [actionFilter, dateFrom, dateTo, adminFilter, page])
 
   function setFilter(key: string, value: string) {
@@ -167,7 +198,7 @@ export default function AuditLogsPage() {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-deep-blue to-primary flex items-center justify-center flex-shrink-0">
               <Shield size={20} className="text-white" />
             </div>
-            <div>
+            <div className="flex-1">
               <h1 className="text-xl font-bold text-deep-blue">{t('audit_page.title')}</h1>
               {!loading && data && (
                 <p className="text-sm text-gray-500">
@@ -177,6 +208,13 @@ export default function AuditLogsPage() {
                 </p>
               )}
             </div>
+            <button
+              onClick={handleClearHistory}
+              disabled={loading || !data?.results.length}
+              className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-100 disabled:opacity-50 transition-colors"
+            >
+              <Trash2 size={16} /> Supprimer l'historique
+            </button>
           </div>
 
           {/* Filter bar */}
@@ -275,7 +313,7 @@ export default function AuditLogsPage() {
                         </div>
                         <div className="flex items-center gap-1.5 text-sm">
                           <span className="font-semibold text-elegant-black">{log.admin}</span>
-                          {log.target_user && (
+                          {log.target_user && log.target_user !== '-' && log.target_user !== 'N/A' && (
                             <>
                               <span className="text-gray-400">→</span>
                               <span className="text-deep-blue font-medium">{log.target_user}</span>
@@ -283,7 +321,9 @@ export default function AuditLogsPage() {
                           )}
                         </div>
                         {log.detail && (
-                          <p className="text-xs text-gray-500 mt-0.5 break-words whitespace-pre-wrap" title={log.detail}>{log.detail}</p>
+                          <p className="text-xs text-gray-500 mt-0.5 break-words whitespace-pre-wrap" title={log.detail}>
+                            {formatDetail(log.detail)}
+                          </p>
                         )}
                       </div>
                     </motion.div>

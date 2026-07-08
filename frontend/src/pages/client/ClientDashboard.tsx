@@ -16,6 +16,7 @@ import { profileApi } from '../../api/profile'
 import { recommendationsApi } from '../../api/recommendations'
 import { formatDT, translateToleranceRisque, translateProductType } from '../../utils/format'
 import { useAuthStore } from '../../store/authStore'
+import { useLocalized } from '../../hooks/useLocalized'
 
 interface ProfileData {
   capacite_epargne: number
@@ -41,7 +42,7 @@ const MISSING_FIELDS_MAP: Record<string, string> = {
 
 interface RecommendationData {
   id: number
-  product: { id: number; nom: string; type: string; taux_interet: string; description: string }
+  product: { id: number; nom: string | Record<string, string>; type: string; taux_interet: string; description: string | Record<string, string> }
   score_relevance: number
   justification: string
   statut: 'pending' | 'accepted' | 'rejected'
@@ -83,13 +84,14 @@ export default function ClientDashboard() {
   const { push } = useToastStore()
   const { user } = useAuthStore()
   const { t } = useTranslation()
+  const { getLocalized } = useLocalized()
   const questionnairePath = user?.role === 'client_societe' ? '/client/company-questionnaire' : '/client/questionnaire'
 
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [recommendations, setRecommendations] = useState<RecommendationData[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [confirmReject, setConfirmReject] = useState<number | null>(null)
+  const [submitting, setSubmitting] = useState<number | null>(null)
 
   async function fetchData() {
     setLoading(true)
@@ -111,15 +113,30 @@ export default function ClientDashboard() {
 
   useEffect(() => { fetchData() }, [])
 
+  const [confirmReject, setConfirmReject] = useState<number | null>(null)
+
   async function handleFeedback(id: number, action: 'accept' | 'reject') {
+    if (submitting !== null) return
+    setSubmitting(id)
     try {
       await recommendationsApi.feedback(id, action)
       setRecommendations((prev) =>
         prev.map((r) => r.id === id ? { ...r, statut: action === 'accept' ? 'accepted' : 'rejected' } : r)
       )
       push(action === 'accept' ? t('client_dashboard.toast_accepted') : t('client_dashboard.toast_rejected'), action === 'accept' ? 'success' : 'info')
-    } catch {
-      push(t('client_dashboard.toast_error'), 'error')
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      if (status === 409) {
+        // Already processed — sync local state
+        setRecommendations((prev) =>
+          prev.map((r) => r.id === id ? { ...r, statut: action === 'accept' ? 'accepted' : 'rejected' } : r)
+        )
+        push(t('client_dashboard.toast_already_processed', 'Cette recommandation a déjà été traitée.'), 'info')
+      } else {
+        push(t('client_dashboard.toast_error'), 'error')
+      }
+    } finally {
+      setSubmitting(null)
     }
   }
 
@@ -305,7 +322,7 @@ export default function ClientDashboard() {
                     </p>
                   </div>
                   <button
-                    onClick={() => navigate('/client/products/1')}
+                    onClick={() => navigate('/client/products/21')}
                     className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold text-amber-800 hover:text-primary transition-colors link-underline"
                   >
                     {t('client_dashboard.see_catalog')}
@@ -354,7 +371,7 @@ export default function ClientDashboard() {
                               </p>
                             </div>
                             <h3 className="font-display font-extrabold text-amber-800 text-base leading-tight">
-                              {reco.product.nom}
+                              {getLocalized(reco.product.nom)}
                             </h3>
                           </div>
                           <StatusBadge status={reco.statut} />
@@ -386,13 +403,15 @@ export default function ClientDashboard() {
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 onClick={() => handleFeedback(reco.id, 'accept')}
-                                className="flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-500 text-emerald-700 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all duration-200 border border-emerald-200 hover:border-emerald-500"
+                                disabled={submitting === reco.id}
+                                className="flex items-center justify-center gap-1.5 bg-emerald-50 hover:bg-emerald-500 text-emerald-700 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all duration-200 border border-emerald-200 hover:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 <CheckCircle size={13} /> {t('client_dashboard.btn_accept')}
                               </button>
                               <button
                                 onClick={() => setConfirmReject(reco.id)}
-                                className="flex items-center justify-center gap-1.5 bg-primary-50 hover:bg-primary text-primary-700 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all duration-200 border border-primary-200 hover:border-primary"
+                                disabled={submitting === reco.id}
+                                className="flex items-center justify-center gap-1.5 bg-primary-50 hover:bg-primary text-primary-700 hover:text-white text-xs font-semibold py-2 rounded-lg transition-all duration-200 border border-primary-200 hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 <XCircle size={13} /> {t('client_dashboard.btn_reject')}
                               </button>
@@ -507,7 +526,7 @@ export default function ClientDashboard() {
                     />
                     <QuickAction
                       icon={Package} label={t('client_dashboard.action_explore_catalog')}
-                      onClick={() => navigate('/client/products/1')} tone="gold"
+                      onClick={() => navigate('/client/products/21')} tone="gold"
                     />
                   </div>
                 </motion.div>

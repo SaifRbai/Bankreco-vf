@@ -8,6 +8,7 @@ from apps.accounts.models import AuditLog
 class BankProductListView(generics.ListAPIView):
     serializer_class = BankProductSerializer
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
 
     def get_queryset(self):
         queryset = BankProduct.objects.all()
@@ -42,11 +43,13 @@ class BankProductCreateView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         product = serializer.save()
+        # Ensure 'nom' is treated as a string for logging
+        nom_str = str(product.nom.get('fr', 'N/A')) if isinstance(product.nom, dict) else str(product.nom)
         AuditLog.objects.create(
             admin=self.request.user,
             action='create_product',
-            target_user='N/A',
-            detail=f"Produit créé : {product.nom} (ID: {product.id})"
+            target_user='',
+            detail=f"Produit créé : {nom_str} (ID: {product.id})"
         )
 
 class BankProductUpdateView(generics.UpdateAPIView):
@@ -56,6 +59,15 @@ class BankProductUpdateView(generics.UpdateAPIView):
 
     TRACKED_FIELDS = ['nom', 'type', 'taux_interet', 'description', 'conditions', 'cible_profil', 'is_active']
     LONG_TEXT_FIELDS = {'description', 'conditions'}
+    # Fields that store multilingual dicts — display only the French label
+    MULTILANG_FIELDS = {'nom', 'cible_profil'}
+
+    @staticmethod
+    def _readable(value):
+        """Return a human-readable string from a multilingual dict or plain value."""
+        if isinstance(value, dict):
+            return value.get('fr') or value.get('en') or next(iter(value.values()), '') or str(value)
+        return str(value) if value is not None else ''
 
     def perform_update(self, serializer):
         before = BankProduct.objects.filter(pk=serializer.instance.pk).values(*self.TRACKED_FIELDS).first() or {}
@@ -69,10 +81,15 @@ class BankProductUpdateView(generics.UpdateAPIView):
                 continue
             if field in self.LONG_TEXT_FIELDS:
                 changes.append(f"{field} modifié")
+            elif field in self.MULTILANG_FIELDS:
+                old_str = self._readable(old)
+                new_str = self._readable(new)
+                changes.append(f"{field}: {old_str} → {new_str}")
             else:
                 changes.append(f"{field}: {old} → {new}")
 
-        detail = f"Produit mis à jour : {product.nom} (ID: {product.id})"
+        nom_str = str(product.nom.get('fr', 'N/A')) if isinstance(product.nom, dict) else str(product.nom)
+        detail = f"Produit mis à jour : {nom_str} (ID: {product.id})"
         if changes:
             detail += " — " + " ; ".join(changes)
         else:
@@ -81,7 +98,7 @@ class BankProductUpdateView(generics.UpdateAPIView):
         AuditLog.objects.create(
             admin=self.request.user,
             action='update_product',
-            target_user='N/A',
+            target_user='',
             detail=detail,
         )
 
@@ -91,14 +108,16 @@ class BankProductDeleteView(generics.DestroyAPIView):
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        instance.is_active = False
-        instance.save()
+        
+        nom_str = str(instance.nom.get('fr', 'N/A')) if isinstance(instance.nom, dict) else str(instance.nom)
+        
+        instance.delete()
         
         AuditLog.objects.create(
             admin=self.request.user,
             action='delete_product',
-            target_user='N/A',
-            detail=f"Produit supprimé (soft delete) : {instance.nom} (ID: {instance.id})"
+            target_user='',
+            detail=f"Produit supprimé définitivement : {nom_str} (ID: {instance.id})"
         )
         
         return Response(status=status.HTTP_204_NO_CONTENT)

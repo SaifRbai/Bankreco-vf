@@ -13,22 +13,23 @@ import { useToastStore } from '../../components/Toast'
 import { productsApi } from '../../api/products'
 import { recommendationsApi } from '../../api/recommendations'
 import { translateProductType, formatRelativeDate } from '../../utils/format'
+import { useLocalized } from '../../hooks/useLocalized'
 
 interface BankProduct {
   id: number
-  nom: string
+  nom: string | Record<string, string>
   type: 'epargne' | 'credit' | 'assurance' | 'investissement' | 'retraite'
   taux_interet: string | null
-  conditions: string
-  cible_profil: string
-  description: string
+  conditions: string | Record<string, string>
+  cible_profil: string | Record<string, string>
+  description: string | Record<string, string>
   is_active: boolean
   created_at: string
 }
 
 interface RecommendationData {
   id: number
-  product: { id: number; nom: string; type: string }
+  product: { id: number; nom: string | Record<string, string>; type: string }
   score_relevance: number
   justification: string
   statut: 'pending' | 'accepted' | 'rejected'
@@ -40,12 +41,14 @@ export default function ProductDetailPage() {
   const navigate = useNavigate()
   const { push } = useToastStore()
   const { t } = useTranslation()
+  const { getLocalized } = useLocalized()
 
   const [product, setProduct] = useState<BankProduct | null>(null)
   const [reco, setReco] = useState<RecommendationData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [confirmReject, setConfirmReject] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   async function fetchData() {
     if (!id) return
@@ -70,13 +73,22 @@ export default function ProductDetailPage() {
   useEffect(() => { fetchData() }, [id])
 
   async function handleFeedback(action: 'accept' | 'reject') {
-    if (!reco) return
+    if (!reco || submitting) return
+    setSubmitting(true)
     try {
       await recommendationsApi.feedback(reco.id, action)
       setReco((prev) => prev ? { ...prev, statut: action === 'accept' ? 'accepted' : 'rejected' } : prev)
       push(action === 'accept' ? t('client_dashboard.toast_accepted') : t('client_dashboard.toast_rejected'), action === 'accept' ? 'success' : 'info')
-    } catch {
-      push(t('client_dashboard.toast_error'), 'error')
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      if (status === 409) {
+        setReco((prev) => prev ? { ...prev, statut: action === 'accept' ? 'accepted' : 'rejected' } : prev)
+        push(t('client_dashboard.toast_already_processed', 'Cette recommandation a déjà été traitée.'), 'info')
+      } else {
+        push(t('client_dashboard.toast_error'), 'error')
+      }
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -128,7 +140,7 @@ export default function ProductDetailPage() {
                   <ProductTypeIcon type={product.type} size="lg" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h1 className="text-xl font-bold text-deep-blue">{product.nom}</h1>
+                      <h1 className="text-xl font-bold text-deep-blue">{getLocalized(product.nom)}</h1>
                       {!product.is_active && (
                         <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
                           {t('product_detail.status_inactive')}
@@ -157,28 +169,28 @@ export default function ProductDetailPage() {
                   <FileText size={16} className="text-deep-blue" />
                   <h2 className="text-base font-bold text-deep-blue">{t('product_detail.description')}</h2>
                 </div>
-                <p className="text-sm text-gray-600 leading-relaxed">{product.description}</p>
+                <p className="text-sm text-gray-600 leading-relaxed">{getLocalized(product.description)}</p>
               </div>
 
               {/* Conditions */}
-              {product.conditions && (
+              {getLocalized(product.conditions) && (
                 <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
                   <div className="flex items-center gap-2 mb-3">
                     <FileText size={16} className="text-deep-blue" />
                     <h2 className="text-base font-bold text-deep-blue">{t('product_detail.conditions')}</h2>
                   </div>
-                  <p className="text-sm text-gray-600 leading-relaxed">{product.conditions}</p>
+                  <p className="text-sm text-gray-600 leading-relaxed">{getLocalized(product.conditions)}</p>
                 </div>
               )}
 
               {/* Cible profil */}
-              {product.cible_profil && (
+              {getLocalized(product.cible_profil) && (
                 <div className="bg-white rounded-2xl shadow border border-modern-gray p-6">
                   <div className="flex items-center gap-2 mb-3">
                     <Users size={16} className="text-deep-blue" />
                     <h2 className="text-base font-bold text-deep-blue">{t('product_detail.target_profile')}</h2>
                   </div>
-                  <p className="text-sm text-gray-600">{product.cible_profil}</p>
+                  <p className="text-sm text-gray-600">{getLocalized(product.cible_profil)}</p>
                 </div>
               )}
 
@@ -208,13 +220,15 @@ export default function ProductDetailPage() {
                       <div className="flex gap-3 pt-2 border-t border-deep-blue/10">
                         <button
                           onClick={() => handleFeedback('accept')}
-                          className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
+                          disabled={submitting}
+                          className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <CheckCircle size={16} /> {t('product_detail.btn_accept')}
                         </button>
                         <button
                           onClick={() => setConfirmReject(true)}
-                          className="flex-1 flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
+                          disabled={submitting}
+                          className="flex-1 flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <XCircle size={16} /> {t('product_detail.btn_reject')}
                         </button>
