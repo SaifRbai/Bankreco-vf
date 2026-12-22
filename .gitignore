@@ -45,6 +45,7 @@ Thumbs.db
 # --- Credentials (demo accounts list) ---
 COMPTES.md
 backend/apps/accounts/mdp.txt
+backend/users_passwords.txt
 
 # --- Database (root level) ---
 db.sqlite3
